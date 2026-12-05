@@ -24,10 +24,12 @@ templates/       starter README.md and sow.md for adopters
 lib/sow-lint.mjs the SOW linter; no dependencies, runs in Node and the browser
 bin/sassy.mjs    CLI: lint, commits, docs, stale, check
 test/            node --test
+site/            the GitHub Pages site: template, styles, interactive demos, build and publish
 wip/             SOWs in flight (empty = nothing in flight)
 ```
 
 - **Spec v0.2.** A SOW opens with a TL;DR (Goal, Context, In, Out) of 100 words at most, and the whole SOW is 600 words at most (spec section 4, R9, R10).
 
 - **Checks.** `npx sassy lint` checks every SOW in `wip/` against R9 and R10. `npx sassy commits <range>` checks `[SOW <id>]` titles (R2, R6). `npx sassy docs` finds stray prose. `npm run check` runs all of them on this repo. Other projects run it with `npx github:lloyd/sassy check`.
+- **Site.** `npm run build` renders `spec/sassy.md` into `dist/`, alongside the raw spec, templates and `llms.txt`. The page's demos (drift animation, file tree, lifecycle, 20-second challenge, live linter) are code in `site/app.js`, and the linter is `lib/sow-lint.mjs` itself. `npm run publish` commits `dist/` to the `gh-pages` branch, served at https://lloyd.github.io/sassy/. Nothing in `dist/` is edited by hand.
 - **History.** Every change is findable: `git log -F --grep "[SOW <id>]"`. Closed SOWs live only in git.
