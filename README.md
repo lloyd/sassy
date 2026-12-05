@@ -21,9 +21,13 @@ Sassy is a spec process with two kinds of file: one README that states what is t
 README.md        this file
 spec/sassy.md    the spec, v0.2
 templates/       starter README.md and sow.md for adopters
+lib/sow-lint.mjs the SOW linter; no dependencies, runs in Node and the browser
+bin/sassy.mjs    CLI: lint, commits, docs, stale, check
+test/            node --test
 wip/             SOWs in flight (empty = nothing in flight)
 ```
 
 - **Spec v0.2.** A SOW opens with a TL;DR (Goal, Context, In, Out) of 100 words at most, and the whole SOW is 600 words at most (spec section 4, R9, R10).
 
+- **Checks.** `npx sassy lint` checks every SOW in `wip/` against R9 and R10. `npx sassy commits <range>` checks `[SOW <id>]` titles (R2, R6). `npx sassy docs` finds stray prose. `npm run check` runs all of them on this repo. Other projects run it with `npx github:lloyd/sassy check`.
 - **History.** Every change is findable: `git log -F --grep "[SOW <id>]"`. Closed SOWs live only in git.
