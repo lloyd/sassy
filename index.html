@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sassy · Simple Anti-drift Spec SYstem</title>
+<meta name="description" content="Lightweight governance for long-horizon agents. One README that is always true, one 20-second SOW per change, and nothing else.">
+<meta property="og:title" content="Sassy · Simple Anti-drift Spec SYstem">
+<meta property="og:description" content="One README that is always true. One 20-second SOW per change. Everything else is code, or it's gone.">
+<meta name="theme-color" content="#FBF8F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F0E13" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="text/markdown" href="sassy.md" title="The Sassy spec, as markdown">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..800,50;1,9..144,300..800,50&family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.dataset.theme = localStorage.getItem('sassy-theme') || '';</script>
+</head>
+<body>
+
+<header class="nav" id="top">
+  <a class="brand" href="#top" aria-label="Sassy home">
+    <img src="favicon.svg" alt="" width="28" height="28"><span>Sassy</span>
+  </a>
+  <nav aria-label="Sections">
+    <a href="#why">Why</a>
+    <a href="#files">Two files</a>
+    <a href="#lifecycle">Lifecycle</a>
+    <a href="#sow">20-second SOW</a>
+    <a href="#adopt">Adopt</a>
+    <a href="#spec">Spec</a>
+  </nav>
+  <div class="nav-end">
+    <button class="icon-btn" id="theme" aria-label="Toggle dark mode" title="Toggle dark mode">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+    </button>
+    <a class="gh" href="https://github.com/lloyd/sassy" aria-label="Sassy on GitHub">
+      <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      <span>GitHub</span>
+    </a>
+  </div>
+</header>
+
+<main>
+
+<!-- ───────────────────────── Hero ───────────────────────── -->
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow"><span class="pill">v0.2</span> Draft · 2026-12-05 · open source</p>
+    <h1 class="wordmark">Sassy</h1>
+    <p class="expansion"><b>S</b>imple <b>A</b>nti-drift <b>S</b>pec <b>SY</b>stem</p>
+    <p class="lead">Lightweight governance for long-horizon agents. Think hard, write a short statement of work, and let agents build for an hour or a month, without drift and cruft burying you.</p>
+    <div class="cta">
+      <a class="btn primary" href="#sow">See the 20-second SOW</a>
+      <a class="btn" href="#spec">Read the spec</a>
+    </div>
+  </div>
+  <figure class="hero-viz" aria-label="Animation: agent work drifting away from intent without Sassy, and held on course with it">
+    <div class="viz-toggle" role="tablist">
+      <button role="tab" aria-selected="true" data-mode="without">Without Sassy</button>
+      <button role="tab" aria-selected="false" data-mode="with">With Sassy</button>
+    </div>
+    <canvas id="drift" width="640" height="440"></canvas>
+    <figcaption id="drift-caption">Every commit is reasonable. Together they wander off, and the stale docs pile up.</figcaption>
+  </figure>
+</section>
+
+<section class="strip" aria-label="Sassy in one line">
+  <p><span>One README</span> that is always true. <span>One SOW</span> per change in flight. <em>Everything else is code, or it's gone.</em></p>
+</section>
+
+<!-- ───────────────────────── Why ───────────────────────── -->
+<section class="section" id="why">
+  <div class="section-head">
+    <p class="kicker">Why</p>
+    <h2>Agents don't get lost all at once.<br><em>They drift.</em></h2>
+  </div>
+  <div class="cards three">
+    <article class="card problem">
+      <div class="glyph" aria-hidden="true">↯</div>
+      <h3>Drift</h3>
+      <p>An agent running for hours makes a thousand small calls. Each one is reasonable. Together they walk away from what you meant.</p>
+    </article>
+    <article class="card problem">
+      <div class="glyph" aria-hidden="true">▤</div>
+      <h3>Cruft</h3>
+      <p>Design docs, notes, <code>TODO.md</code>, a tracker. Each goes stale within a week of being written, and agents believe every word.</p>
+    </article>
+    <article class="card problem">
+      <div class="glyph" aria-hidden="true">✎</div>
+      <h3>Rubber stamps</h3>
+      <p>A three-page plan nobody finishes reading isn't a gate. It's a formality with your name on it.</p>
+    </article>
+  </div>
+  <p class="answer">Sassy fights all three with almost nothing: a README that is <mark>always true</mark>, a <mark>20-second SOW</mark> for each change, and <mark>git</mark> as the archive.</p>
+
+  <ol class="principles">
+    <li><span class="n">1</span><div><h3>Ephemeral, but stored in history.</h3><p>SOWs are deleted when their work lands. Git keeps every one.</p></div></li>
+    <li><span class="n">2</span><div><h3>Rigorous, but lightweight.</h3><p>Every change is checked against the README, and the whole system is two kinds of file.</p></div></li>
+    <li><span class="n">3</span><div><h3>Document the present.</h3><p>The README says what is true now. SOWs say what is in flight now. No roadmaps, no decision archives.</p></div></li>
+    <li><span class="n">4</span><div><h3>Front-load the human part.</h3><p>People argue, decide and set success criteria before any work lands. Agents execute.</p></div></li>
+    <li class="new"><span class="n">5</span><div><h3>Readable in 20 seconds. <span class="badge">v0.2</span></h3><p>A busy approver who knows only the project's purpose can understand any SOW, and so can actually accept it.</p></div></li>
+  </ol>
+</section>
+
+<!-- ───────────────────────── Two files ───────────────────────── -->
+<section class="section alt" id="files">
+  <div class="section-head">
+    <p class="kicker">The whole system</p>
+    <h2>Two kinds of file.<br><em>Delete the rest.</em></h2>
+    <p class="sub">Your agent can read the code. It doesn't need a prose summary that went stale three weeks ago. Sassy keeps exactly two kinds of hand-written prose. Toggle the tree, then click any file.</p>
+  </div>
+
+  <div class="tree-demo">
+    <div class="tree-panel">
+      <div class="seg" role="tablist" aria-label="Repository state">
+        <button role="tab" aria-selected="true" data-tree="before">Before</button>
+        <button role="tab" aria-selected="false" data-tree="after">After Sassy</button>
+      </div>
+      <ul class="tree" id="tree" aria-live="polite"></ul>
+      <p class="tree-foot" id="tree-foot"></p>
+    </div>
+    <div class="inspector" id="inspector" aria-live="polite"></div>
+  </div>
+
+  <div class="callout">
+    <p>Your whole project history is one command away:</p>
+    <pre><code>git log -F --grep "[SOW 20261108-lora-improvements]"</code></pre>
+    <p class="fine">Every commit that delivered a SOW carries <code>[SOW &lt;id&gt;]</code> at the start of its title. The SOW file is gone; the record isn't.</p>
+  </div>
+</section>
+
+<!-- ───────────────────────── Lifecycle ───────────────────────── -->
+<section class="section" id="lifecycle">
+  <div class="section-head">
+    <p class="kicker">Lifecycle</p>
+    <h2>Draft, check, <em>accept</em>, build, close.</h2>
+    <p class="sub">Acceptance is the human gate: nothing lands before it. Step through one change and watch <code>wip/</code>, the README and the log.</p>
+  </div>
+
+  <div class="sim">
+    <ol class="stages" id="stages"></ol>
+    <div class="sim-body">
+      <div class="sim-narration">
+        <p class="sim-step" id="sim-step"></p>
+        <h3 id="sim-title"></h3>
+        <p id="sim-text"></p>
+        <div class="sim-controls">
+          <button class="btn small" id="sim-prev" aria-label="Previous step">←</button>
+          <button class="btn small primary" id="sim-play">▶ Play</button>
+          <button class="btn small" id="sim-next" aria-label="Next step">→</button>
+          <button class="btn small ghost" id="sim-abandon">Abandon instead</button>
+        </div>
+      </div>
+      <div class="sim-panes">
+        <div class="pane">
+          <div class="pane-head"><span class="dot"></span>wip/</div>
+          <div class="pane-body" id="pane-wip"></div>
+        </div>
+        <div class="pane">
+          <div class="pane-head"><span class="dot"></span>README.md · How it works</div>
+          <div class="pane-body" id="pane-readme"></div>
+        </div>
+        <div class="pane term">
+          <div class="pane-head"><span class="dot"></span>terminal</div>
+          <div class="pane-body" id="pane-log"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────── 20-second SOW ───────────────────────── -->
+<section class="section alt" id="sow">
+  <div class="section-head">
+    <p class="kicker"><span class="badge">New in v0.2</span></p>
+    <h2>The 20-second SOW.</h2>
+    <p class="sub">Version 0.1 showed that Sassy works. It also showed that SOWs grow until nobody reads them, and an unread SOW isn't really accepted. Version 0.2 fixes the shape and caps the length, so someone supporting a hundred projects can still give a real yes.</p>
+  </div>
+
+  <div class="anatomy">
+    <div class="part"><span class="num">1</span><h3>Goal</h3><p>One sentence. What is true when this is done. <b>≤ 25 words.</b></p></div>
+    <div class="part"><span class="num">2</span><h3>Context</h3><p>What the project is for, and why this change, now. Restated, never linked. <b>≤ 40 words.</b></p></div>
+    <div class="part in"><span class="num">3</span><h3>In</h3><p>What this <i>is</i>. <b>1 to 3 bullets.</b></p></div>
+    <div class="part out"><span class="num">4</span><h3>Out</h3><p>What this <i>isn't</i>. Never empty: naming what's excluded is half the scope. <b>1 to 3 bullets.</b></p></div>
+  </div>
+
+  <div class="limits">
+    <div class="limit">
+      <div class="big">100</div>
+      <div><b>words, max, for the TL;DR.</b> About 20 seconds at 300 wpm. It's all an approver reads.</div>
+    </div>
+    <div class="limit">
+      <div class="big">600</div>
+      <div><b>words, max, for the whole SOW.</b> An hour's work or a month's, same limit. Bigger means more SOWs.</div>
+    </div>
+  </div>
+
+  <div class="challenge" id="challenge">
+    <div class="challenge-intro">
+      <h3>Could you approve this in 20 seconds?</h3>
+      <p>You know one thing about this project: it's a Rust inference server. Start the clock.</p>
+      <button class="btn primary" id="challenge-start">Start the clock</button>
+    </div>
+    <div class="approval" id="approval" hidden>
+      <div class="approval-head">
+        <div>
+          <p class="mono dim">wip/20261108-lora-improvements.md</p>
+          <h3 id="approval-title"></h3>
+        </div>
+        <div class="clock" aria-live="off">
+          <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="track"/><circle cx="22" cy="22" r="19" class="ring" id="clock-ring"/></svg>
+          <span id="clock-num">20</span>
+        </div>
+      </div>
+      <dl class="tldr" id="approval-body"></dl>
+      <div class="approval-actions">
+        <button class="btn primary" data-verdict="accept">Accept</button>
+        <button class="btn" data-verdict="back">Send back</button>
+      </div>
+      <p class="verdict" id="verdict" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div class="linter">
+    <div class="linter-head">
+      <div>
+        <h3>Lint a SOW, live</h3>
+        <p class="dim">The same linter runs in CI as <code>npx sassy lint</code>. Everything stays in your browser.</p>
+      </div>
+      <div class="presets" role="group" aria-label="Load an example">
+        <button class="chip" data-preset="good">Example</button>
+        <button class="chip" data-preset="template">Template</button>
+        <button class="chip" data-preset="bloated">A v0.1-style SOW</button>
+      </div>
+    </div>
+    <div class="linter-body">
+      <div class="editor-wrap">
+        <textarea id="editor" spellcheck="false" aria-label="SOW markdown"></textarea>
+        <button class="btn small ghost copy" data-copy-from="editor">Copy</button>
+      </div>
+      <div class="results">
+        <div class="meters">
+          <div class="meter" id="m-tldr"><div class="meter-top"><span>TL;DR</span><span class="val"></span></div><div class="bar"><i></i></div><div class="meter-foot"></div></div>
+          <div class="meter" id="m-sow"><div class="meter-top"><span>Whole SOW</span><span class="val"></span></div><div class="bar"><i></i></div><div class="meter-foot"></div></div>
+        </div>
+        <div class="verdict-banner" id="lint-verdict"></div>
+        <ul class="checks" id="checks"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────── Adopt ───────────────────────── -->
+<section class="section" id="adopt">
+  <div class="section-head">
+    <p class="kicker">Adopt</p>
+    <h2>Five minutes to start.<br><em>One SOW to prove it.</em></h2>
+    <p class="sub">The first SOW of an adoption is the README itself, written from the code as it stands today. A human writes the Purpose; an agent drafts the rest; conflicts become questions, never silent fixes.</p>
+  </div>
+
+  <div class="steps">
+    <div class="step">
+      <span class="num">1</span>
+      <h3>Hand this to your agent</h3>
+      <div class="codebox">
+        <pre id="prompt"><code>Adopt Sassy on this repository. The spec is at
+https://lloyd.github.io/sassy/sassy.md and the templates
+are in https://lloyd.github.io/sassy/templates/.
+
+Write README.md from the code as it stands today:
+- Purpose: leave a placeholder. I write it.
+- Rules: start from the Sassy defaults, then propose
+  rules the code already follows, each with evidence
+  of where it holds and where it breaks. I rule on each.
+- How it works: describe what exists, citing files.
+
+Fold anything true from existing docs into the README,
+then delete them. CLAUDE.md and AGENTS.md say one
+thing: read README.md. Stop for my review.</code></pre>
+        <button class="btn small ghost copy" data-copy-from="prompt">Copy</button>
+      </div>
+    </div>
+    <div class="step">
+      <span class="num">2</span>
+      <h3>Add the checks to CI</h3>
+      <div class="codebox">
+        <pre id="ci"><code><span class="c"># .github/workflows/sassy.yml</span>
+on: [pull_request]
+jobs:
+  sassy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: npx -y github:lloyd/sassy check --base origin/${{ github.base_ref }}</code></pre>
+        <button class="btn small ghost copy" data-copy-from="ci">Copy</button>
+      </div>
+      <p class="dim">Checks SOW shape and length, <code>[SOW &lt;id&gt;]</code> titles, stray docs and stale SOWs.</p>
+    </div>
+    <div class="step">
+      <span class="num">3</span>
+      <h3>Write your first SOW</h3>
+      <p>Think hard about the change. Fill in the template, run the linter above, and land it in <code>wip/</code> once a human accepts it. Then let the agents build.</p>
+      <div class="links">
+        <a class="btn small" href="templates/sow.md">templates/sow.md</a>
+        <a class="btn small" href="templates/README.md">templates/README.md</a>
+        <a class="btn small" href="sassy.md">sassy.md</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────── Spec ───────────────────────── -->
+<section class="spec-section" id="spec">
+  <div class="spec-intro">
+    <p class="kicker">The specification</p>
+    <h2>Sassy <span class="ver">v0.2</span></h2>
+    <div class="spec-meta">
+      <div><span>Version</span>0.2</div>
+      <div><span>Status</span>Draft</div>
+      <div><span>Date</span>2026-12-05</div>
+      <div><span>Authors</span>Lloyd Hilaiel with Claude</div>
+    </div>
+    <p class="abstract"><span>Abstract</span>Sassy is a spec process with two kinds of file: one README that states what is true now, and one statement of work (SOW) per change in flight. No other hand-maintained prose lives in the tree. Generated artifacts are fine.</p>
+    <p class="status"><span>Status</span>Version 0.2, a draft. It replaces 0.1 and changes one thing: every SOW must be understood in 20 seconds. A SOW now opens with a fixed TL;DR (goal, context, in, out) and has hard word limits (section 4, R9, R10). Version 0.1 showed the system works; it also showed SOWs grow until nobody reads them, and an unread SOW is not really accepted.</p>
+  </div>
+  <div class="spec-layout">
+    <aside class="toc" aria-label="Spec contents">
+      <p class="toc-title">Contents</p>
+      <ol id="toc">
+<li><a href="#spec-1-conventions"><span>1</span>Conventions</a></li>
+<li><a href="#spec-2-principles"><span>2</span>Principles</a></li>
+<li><a href="#spec-3-terminology"><span>3</span>Terminology</a></li>
+<li><a href="#spec-4-shape-of-a-sow"><span>4</span>Shape of a SOW</a></li>
+<li><a href="#spec-5-requirements"><span>5</span>Requirements</a></li>
+<li><a href="#spec-6-lifecycle-of-a-sow"><span>6</span>Lifecycle of a SOW</a></li>
+<li><a href="#spec-7-enforcement"><span>7</span>Enforcement</a></li>
+<li><a href="#spec-8-workflows-and-edge-cases"><span>8</span>Workflows and edge cases</a></li>
+<li><a href="#spec-9-default-readme-rules"><span>9</span>Default README rules</a></li>
+<li><a href="#spec-10-products-and-derivatives"><span>10</span>Products and derivatives</a></li>
+<li><a href="#spec-11-adopting-sassy-on-an-existing-codebase"><span>11</span>Adopting Sassy on an existing codebase</a></li>
+      </ol>
+      <a class="toc-raw" href="sassy.md">View as markdown ↗</a>
+    </aside>
+    <article class="spec" id="spec-body">
+<h2 id="spec-1-conventions"><a class="anchor" href="#spec-1-conventions"><span class="secnum">1</span>Conventions</a></h2>
+<p>This document specifies the methodology. The key words <strong class="kw">MUST</strong>, <strong class="kw">MUST NOT</strong>, <strong class="kw">SHOULD</strong> and <strong class="kw">MAY</strong> are used as described in RFC 2119.</p>
+<h2 id="spec-2-principles"><a class="anchor" href="#spec-2-principles"><span class="secnum">2</span>Principles</a></h2>
+<ol>
+<li><strong>Ephemeral, but stored in history.</strong> SOWs are deleted when their work lands. Git keeps every one.</li>
+<li><strong>Rigorous, but lightweight.</strong> Every change is checked against the README, and the whole system is two kinds of file.</li>
+<li><strong>Document the present.</strong> The README says what is true now. SOWs say what is in flight now. No roadmaps, no decision archives.</li>
+<li><strong>Front-load the decisions and the human part.</strong> People argue, decide and set success criteria before any work lands. Agents execute.</li>
+<li><strong>Readable in 20 seconds.</strong> A busy approver who knows only the project&#39;s purpose can understand any SOW, and so can actually accept it. Context is restated, never linked.</li>
+</ol>
+<h2 id="spec-3-terminology"><a class="anchor" href="#spec-3-terminology"><span class="secnum">3</span>Terminology</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>README</strong></td>
+<td>The product&#39;s constitution: one file at the root, with three sections, Purpose, Rules and How it works. Readable in 10 minutes at a careful pace.</td>
+</tr>
+<tr>
+<td><strong>Purpose</strong></td>
+<td>What the product is for, in a sentence or two.</td>
+</tr>
+<tr>
+<td><strong>Rules</strong></td>
+<td>What must always hold, each with a one-line reason. Includes who may rule on amendments.</td>
+</tr>
+<tr>
+<td><strong>How it works</strong></td>
+<td>What exists today: parts, flows, what is supported.</td>
+</tr>
+<tr>
+<td><strong>Amendment</strong></td>
+<td>Any change to Purpose or Rules.</td>
+</tr>
+<tr>
+<td><strong>SOW</strong></td>
+<td>A statement of work for one change: <code>wip/&lt;id&gt;.md</code>.</td>
+</tr>
+<tr>
+<td><strong>SOW ID</strong></td>
+<td>The date as <code>YYYYMMDD</code>, a hyphen and a slug, e.g. <code>20261108-lora-improvements</code>. No sequence numbers. IDs sort by date.</td>
+</tr>
+<tr>
+<td><strong><code>wip/</code></strong></td>
+<td>The folder of accepted SOWs whose work is in flight. Empty means nothing is in flight.</td>
+</tr>
+<tr>
+<td><strong>Trivial change</strong></td>
+<td>A change that does not alter the README. It needs no SOW.</td>
+</tr>
+<tr>
+<td><strong>TL;DR</strong></td>
+<td>The first section of every SOW: goal, context, in, out. 100 words at most; 20 seconds to read.</td>
+</tr>
+</tbody></table>
+</div><p>A SOW has two halves. The human half holds the TL;DR, the decisions and the success criteria. The agent half holds the plan, as phases. Section 4 fixes the shape and the limits.</p>
+<pre><code>README.md                          Purpose, Rules, How it works
+wip/
+  20261108-lora-improvements.md    the one change in flight
+src/  tests/  ...                  code
+</code></pre>
+<p class="caption"><span>Figure 1</span> A Sassy project with one change in flight. Nothing else in the tree is hand-written prose.</p>
+<h2 id="spec-4-shape-of-a-sow"><a class="anchor" href="#spec-4-shape-of-a-sow"><span class="secnum">4</span>Shape of a SOW</a></h2>
+<p>A SOW is written for two readers. The approver reads the TL;DR and nothing else, and must be able to say yes or no. The agent reads all of it, plus the README.</p>
+<pre><code class="language-markdown"># &lt;title&gt;
+
+## TL;DR
+
+**Goal:** &lt;one sentence: what is true when this is done&gt;
+
+**Context:** &lt;the project&#39;s purpose in a clause, and why this change, now&gt;
+
+**In:**
+- &lt;1 to 3 bullets: what this includes&gt;
+
+**Out:**
+- &lt;1 to 3 bullets: what this does not include&gt;
+
+## Decisions
+- &lt;what was argued and settled, one line each&gt;
+
+## Done when
+- &lt;success criteria a reviewer can check&gt;
+
+## Plan
+1. &lt;phase: one commit, one line&gt;
+</code></pre>
+<p class="caption"><span>Figure 2</span> The shape of a SOW. Human half: TL;DR, Decisions, Done when. Agent half: Plan.</p>
+<p>The TL;DR is fully self-contained. Someone approving SOWs across a hundred projects reads it knowing only what the project is for. So the Context restates that, briefly, and ties the change to the project&#39;s goals and rules. It never says &quot;see the design doc&quot; or &quot;as discussed&quot;.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Limit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Goal</td>
+<td>One sentence, 25 words at most</td>
+</tr>
+<tr>
+<td>Context</td>
+<td>40 words at most</td>
+</tr>
+<tr>
+<td>In</td>
+<td>1 to 3 bullets</td>
+</tr>
+<tr>
+<td>Out</td>
+<td>1 to 3 bullets, never empty: naming what is excluded is half the scope</td>
+</tr>
+<tr>
+<td>TL;DR</td>
+<td>100 words at most, about 20 seconds at reading speed</td>
+</tr>
+<tr>
+<td>Whole SOW</td>
+<td>600 words at most</td>
+</tr>
+</tbody></table>
+</div><p class="caption"><span>Table 1</span> Word limits. A word is any run of letters or digits; markdown punctuation does not count.</p>
+<p>The limits hold whether the work takes an hour or a month. A month of work that won&#39;t fit in 600 words is several SOWs. The agent half stays short because the agent reads the code: a plan names phases and what each must achieve, not how to type it.</p>
+<h2 id="spec-5-requirements"><a class="anchor" href="#spec-5-requirements"><span class="secnum">5</span>Requirements</a></h2>
+<ul>
+<li class="req" id="r1"><a class="req-id" href="#r1">R1</a><span>A project <strong class="kw">MUST</strong> have exactly one README, with Purpose, Rules and How it works.</span></li>
+<li class="req" id="r2"><a class="req-id" href="#r2">R2</a><span>Every non-trivial change <strong class="kw">MUST</strong> have a SOW.</span></li>
+<li class="req" id="r3"><a class="req-id" href="#r3">R3</a><span>A SOW <strong class="kw">MUST</strong> be accepted before any of its work lands. Work <strong class="kw">MAY</strong> be written before acceptance: the gate is on landing, not on typing.</span></li>
+<li class="req" id="r4"><a class="req-id" href="#r4">R4</a><span>An amendment <strong class="kw">MUST</strong> be discussed with, and accepted by, whoever the README names as able to rule.</span></li>
+<li class="req" id="r5"><a class="req-id" href="#r5">R5</a><span>Every commit <strong class="kw">MUST</strong> leave the README true. A commit that changes behavior updates How it works in the same commit.</span></li>
+<li class="req" id="r6"><a class="req-id" href="#r6">R6</a><span>Every commit for a SOW <strong class="kw">MUST</strong> start its title with <code>[SOW &lt;id&gt;]</code>, then two spaces and the summary.</span></li>
+<li class="req" id="r7"><a class="req-id" href="#r7">R7</a><span>A SOW <strong class="kw">MUST</strong> be deleted when its work is done or abandoned. The deleting commit says which, and why.</span></li>
+<li class="req" id="r8"><a class="req-id" href="#r8">R8</a><span>Review <strong class="kw">MUST NOT</strong> resolve a contradiction with the README silently. Contradictions go to a human.</span></li>
+<li class="req" id="r9"><a class="req-id" href="#r9">R9</a><span>A SOW <strong class="kw">MUST</strong> open with a TL;DR of Goal, Context, In and Out, understandable by someone who knows only the project&#39;s purpose (section 4).</span></li>
+<li class="req" id="r10"><a class="req-id" href="#r10">R10</a><span>A SOW <strong class="kw">MUST</strong> stay within the word limits of Table 1, as written and as edited mid-flight.</span></li>
+</ul>
+<pre><code>[SOW 20261108-lora-improvements]  Load LoRA adapters at startup
+</code></pre>
+<p class="caption"><span>Figure 3</span> A commit title under R6.</p>
+<h2 id="spec-6-lifecycle-of-a-sow"><a class="anchor" href="#spec-6-lifecycle-of-a-sow"><span class="secnum">6</span>Lifecycle of a SOW</a></h2>
+<p>A SOW is drafted in its own diff, lands in <code>wip/</code> when accepted, and is deleted by the commit that finishes or abandons the work.</p>
+<ol>
+<li><strong>Draft.</strong> The SOW goes up as its own diff. Drafts never land in the tree.</li>
+<li><strong>Check.</strong> The linter checks its shape and length. Review reads it against the README and every SOW in <code>wip/</code>. If it changes Purpose or Rules, it is an amendment and is discussed first.</li>
+<li><strong>Accept.</strong> A human reads the TL;DR, closes every open question and lands the SOW diff.</li>
+<li><strong>Build.</strong> Work lands in phases, one commit each, each keeping the README true (R5). If the plan changes, the SOW is edited in a diff.</li>
+<li><strong>Close.</strong> The final commit confirms the success criteria were met and deletes the SOW.</li>
+<li><strong>Abandon</strong> (alternative to 5). The SOW is deleted with <code>Abandoned: &lt;reason&gt;</code> in the commit message. Phases that already landed stay described in the README.</li>
+</ol>
+<p class="caption"><span>Figure 4</span> The lifecycle. Acceptance is the human gate: nothing lands before it.</p>
+<p>Afterwards the SOW lives only in git history, and one command finds every commit that delivered it:</p>
+<pre><code>git log -F --grep &quot;[SOW 20261108-lora-improvements]&quot;
+</code></pre>
+<h2 id="spec-7-enforcement"><a class="anchor" href="#spec-7-enforcement"><span class="secnum">7</span>Enforcement</a></h2>
+<p>CI enforces the mechanical rules. Review always reads the README, plus the SOW when one applies.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Run by</th>
+<th>Fails when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>SOW ref present</strong></td>
+<td>CI</td>
+<td>A commit changes the README and its title has no <code>[SOW &lt;id&gt;]</code> prefix (R2, R6)</td>
+</tr>
+<tr>
+<td><strong>SOW ref resolves</strong></td>
+<td>CI</td>
+<td><code>[SOW &lt;id&gt;]</code> names a file not in <code>wip/</code> at that commit, or in the same stack</td>
+</tr>
+<tr>
+<td><strong>No stray docs</strong></td>
+<td>CI</td>
+<td>Hand-written prose files appear outside the README and <code>wip/</code></td>
+</tr>
+<tr>
+<td><strong>SOW shape</strong></td>
+<td>CI</td>
+<td>A SOW in <code>wip/</code> lacks the TL;DR parts or the Decisions, Done when and Plan sections, or has open questions (R9)</td>
+</tr>
+<tr>
+<td><strong>SOW length</strong></td>
+<td>CI</td>
+<td>A SOW breaks a limit in Table 1 (R10)</td>
+</tr>
+<tr>
+<td><strong>SOW draft</strong></td>
+<td>Review</td>
+<td>It breaks a Rule or changes Purpose without being flagged as an amendment</td>
+</tr>
+<tr>
+<td><strong>Build commit</strong></td>
+<td>Review</td>
+<td>It departs from the SOW, breaks a Rule, or leaves How it works untrue</td>
+</tr>
+<tr>
+<td><strong>Close-out</strong></td>
+<td>Review</td>
+<td>The success criteria are not shown to be met</td>
+</tr>
+<tr>
+<td><strong>Trivial change</strong></td>
+<td>Review</td>
+<td>It changes behavior the README describes</td>
+</tr>
+<tr>
+<td><strong>Stale SOW</strong></td>
+<td>Periodic sweep</td>
+<td>A SOW has sat in <code>wip/</code> for more than 30 days</td>
+</tr>
+<tr>
+<td><strong>README drift</strong></td>
+<td>Weekly audit (configurable)</td>
+<td>How it works no longer matches the code. The audit opens fixes.</td>
+</tr>
+<tr>
+<td><strong>README length</strong></td>
+<td>Review</td>
+<td>The README takes more than 10 minutes to read carefully. Prune before adding.</td>
+</tr>
+</tbody></table>
+</div><p class="caption"><span>Table 2</span> Checks, who runs them, and when they fail.</p>
+<h2 id="spec-8-workflows-and-edge-cases"><a class="anchor" href="#spec-8-workflows-and-edge-cases"><span class="secnum">8</span>Workflows and edge cases</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A large commit lands with no SOW ref</td>
+<td>CI blocks it. The author writes the SOW after the fact and stacks it underneath.</td>
+</tr>
+<tr>
+<td>All the work was done first (a prototype or overnight run)</td>
+<td>Allowed. The stack is SOW, then work, then deletion. The SOW diff is accepted on its own before the rest lands (R3).</td>
+</tr>
+<tr>
+<td>A multi-phase SOW is half built</td>
+<td>The README already describes the landed phases (R5). Reverting a phase reverts its README change with it.</td>
+</tr>
+<tr>
+<td>Two SOWs touch the same area</td>
+<td>Each review reads every SOW in <code>wip/</code>. A README merge conflict is the signal, and a human resolves it.</td>
+</tr>
+<tr>
+<td>Two SOWs pick the same ID</td>
+<td>Date plus slug makes this rare. On a clash, rename the later one before it lands.</td>
+</tr>
+<tr>
+<td>Work stalls</td>
+<td>Delete the SOW with <code>Abandoned: &lt;reason&gt;</code>. Nothing is left half-explained.</td>
+</tr>
+<tr>
+<td>A SOW sits in <code>wip/</code> for more than 30 days</td>
+<td>The sweep flags it. Finish it, cut its scope, or abandon it.</td>
+</tr>
+<tr>
+<td>A decision changes mid-flight</td>
+<td>Edit the SOW in a diff. If the change touches Purpose or Rules, it becomes an amendment (R4).</td>
+</tr>
+<tr>
+<td>A one-line bug fix</td>
+<td>Trivial: no SOW, unless it changes what the README says.</td>
+</tr>
+<tr>
+<td>A SOW won&#39;t fit in 600 words</td>
+<td>It is more than one change. Split it into SOWs that each stand alone, and land them in order.</td>
+</tr>
+<tr>
+<td>The approver can&#39;t follow the TL;DR</td>
+<td>The SOW fails review (R9). Rewrite the Context; don&#39;t add a link.</td>
+</tr>
+<tr>
+<td>You want a performance dashboard across the support matrix</td>
+<td>The matrix is config and the bench harness is code, both in the tree. Results publish outside it, linked from the README. Thresholds that matter become CI gates.</td>
+</tr>
+</tbody></table>
+</div><p class="caption"><span>Table 3</span> What happens when.</p>
+<h2 id="spec-9-default-readme-rules"><a class="anchor" href="#spec-9-default-readme-rules"><span class="secnum">9</span>Default README rules</a></h2>
+<p>Every Sassy project starts with these in its Rules section. A project <strong class="kw">MAY</strong> amend them like any other rule.</p>
+<ol>
+<li><strong>No documentation.</strong> The only hand-maintained prose in the tree is the README and <code>wip/</code>. No design docs, notes, decision records or per-folder READMEs. Agent instruction files (<code>CLAUDE.md</code>, <code>AGENTS.md</code>) say one thing: read the README. Generated artifacts (benchmark results, dashboards, API references) are allowed if one command regenerates them and nobody edits them by hand. They usually belong outside the tree, published by CI, with the README linking to them.</li>
+<li><strong>Comments say why, never what.</strong><ul>
+<li><strong>Required</strong> where the code can&#39;t speak for itself: the safety argument on every <code>unsafe</code> block, and the reason behind a non-obvious constant, workaround or piece of math.</li>
+<li><strong>Banned:</strong> commented-out code, TODOs (do it or write a SOW), changelogs, and references to SOWs.</li>
+</ul>
+</li>
+<li><strong>SOW refs live in commit titles only,</strong> never in code or comments.</li>
+</ol>
+<h2 id="spec-10-products-and-derivatives"><a class="anchor" href="#spec-10-products-and-derivatives"><span class="secnum">10</span>Products and derivatives</a></h2>
+<p>One product, one README.</p>
+<ul>
+<li><strong>Augmenting a product</strong> (for example, adding LoRA and fine-tuning to the Rust inference stack) changes its Purpose, so it is an amendment to that README.</li>
+<li><strong>A derivative product</strong> (for example, a training-only tool built on the inference stack) gets its own README and its own <code>wip/</code>.</li>
+</ul>
+<p>A derivative inherits nothing. Its README states its own rules in full and names the parent only as a dependency.</p>
+<h2 id="spec-11-adopting-sassy-on-an-existing-codebase"><a class="anchor" href="#spec-11-adopting-sassy-on-an-existing-codebase"><span class="secnum">11</span>Adopting Sassy on an existing codebase</a></h2>
+<p>The first SOW of an adoption is the README itself, written from the code as it stands today.</p>
+<ol>
+<li><strong>Purpose: a human writes it.</strong> Intent can&#39;t be read from code.</li>
+<li><strong>Rules: seed, then mine.</strong> Start with the rules already held. An agent proposes others the code seems to follow, each with evidence of where it holds and where it breaks. A human rules on each:<ul>
+<li><strong>Keep:</strong> it becomes a rule.</li>
+<li><strong>Reject:</strong> it was an accident.</li>
+<li><strong>Adopt as a goal:</strong> it becomes a rule, and fixing the code that breaks it becomes the next SOW.</li>
+</ul>
+</li>
+<li><strong>How it works: an agent writes it, citing files.</strong> A fresh agent checks it against the code.</li>
+<li><strong>Conflicts become questions for a human,</strong> never silent fixes.</li>
+<li><strong>Delete everything else.</strong> Existing design docs and notes are folded into the README or removed.</li>
+</ol>
+<p>The README lands describing the codebase as it is, before any new feature. The first real change then tests the process.</p>
+
+    </article>
+  </div>
+</section>
+
+<section class="section history" id="history">
+  <div class="section-head">
+    <p class="kicker">Dogfood</p>
+    <h2>This project runs on Sassy.</h2>
+    <p class="sub">Its <code>wip/</code> folder is the tracker, and its git log is the archive. Here is every SOW commit, grouped by SOW, pulled from the log when the site was built.</p>
+  </div>
+  <div class="history-list" id="history-list"></div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div>
+    <p class="brand"><img src="favicon.svg" alt="" width="22" height="22"> Sassy</p>
+    <p class="dim">Simple Anti-drift Spec SYstem · v0.2 · by Lloyd Hilaiel with Claude · MIT licensed</p>
+  </div>
+  <div class="foot-links">
+    <a href="https://github.com/lloyd/sassy">GitHub</a>
+    <a href="sassy.md">sassy.md</a>
+    <a href="llms.txt">llms.txt</a>
+  </div>
+</footer>
+
+<textarea hidden id="sow-template"># &lt;Title: the change, in a few words&gt;
+
+## TL;DR
+
+**Goal:** &lt;One sentence: what is true when this is done.&gt;
+
+**Context:** &lt;What the project is for, in a clause. Why this change, and why now.&gt;
+
+**In:**
+- &lt;What this includes.&gt;
+
+**Out:**
+- &lt;What this does not include.&gt;
+
+## Decisions
+
+- &lt;What was argued and settled, one line each.&gt;
+
+## Done when
+
+- &lt;A success criterion a reviewer can check.&gt;
+
+## Plan
+
+1. &lt;Phase: one commit, one line.&gt;
+</textarea>
+<script type="application/json" id="history-data">[{"h":"0b2fc45","d":"2026-12-05","s":"[SOW 20261205-readable-sows]  Close: criteria met, SOW deleted"},{"h":"1900d51","d":"2026-12-05","s":"[SOW 20261205-sassy-home]  Build the site: generated from the spec, with live demos"},{"h":"917977b","d":"2026-12-05","s":"[SOW 20261205-readable-sows]  SOW linter and CLI, shared with the site"},{"h":"e5494f6","d":"2026-12-05","s":"[SOW 20261205-readable-sows]  Spec v0.2: a 20-second TL;DR and hard word limits"},{"h":"bb25e2f","d":"2026-12-05","s":"[SOW 20261205-sassy-home]  Land README and spec v0.1"},{"h":"67ca030","d":"2026-12-05","s":"[SOW 20261205-readable-sows]  Accept SOW: every SOW readable in 20 seconds"},{"h":"22a4585","d":"2026-12-05","s":"[SOW 20261205-sassy-home]  Accept SOW: Sassy gets a home"}]</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

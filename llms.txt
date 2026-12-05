@@ -1,0 +1,8 @@
+# Sassy
+
+> Simple Anti-drift Spec SYstem, v0.2. One README states what is true; one short SOW per change in flight; no other hand-written prose.
+
+- [The spec (markdown)](sassy.md)
+- [SOW template](templates/sow.md)
+- [README template](templates/README.md)
+- [Linter source](sow-lint.mjs)
