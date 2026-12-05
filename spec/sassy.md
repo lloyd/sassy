@@ -4,11 +4,11 @@
 
 | Version | Status | Date | Author |
 |---|---|---|---|
-| 0.1 | Draft | 2026-11-08 | Lloyd Hilaiel with Claude |
+| 0.2 | Draft | 2026-12-05 | Lloyd Hilaiel with Claude |
 
 **Abstract.** Sassy is a spec process with two kinds of file: one README that states what is true now, and one statement of work (SOW) per change in flight. No other hand-maintained prose lives in the tree. Generated artifacts are fine.
 
-**Status.** Version 0.1, a draft. It replaces the November 7 draft and changes two things: SOW IDs are `YYYYMMDD-<slug>`, and commits carry their SOW as a `[SOW <id>]` prefix on the title.
+**Status.** Version 0.2, a draft. It replaces 0.1 and changes one thing: every SOW must be understood in 20 seconds. A SOW now opens with a fixed TL;DR (goal, context, in, out) and has hard word limits (section 4, R9, R10). Version 0.1 showed the system works; it also showed SOWs grow until nobody reads them, and an unread SOW is not really accepted.
 
 ## 1. Conventions
 
@@ -20,6 +20,7 @@ This document specifies the methodology. The key words **MUST**, **MUST NOT**, *
 2. **Rigorous, but lightweight.** Every change is checked against the README, and the whole system is two kinds of file.
 3. **Document the present.** The README says what is true now. SOWs say what is in flight now. No roadmaps, no decision archives.
 4. **Front-load the decisions and the human part.** People argue, decide and set success criteria before any work lands. Agents execute.
+5. **Readable in 20 seconds.** A busy approver who knows only the project's purpose can understand any SOW, and so can actually accept it. Context is restated, never linked.
 
 ## 3. Terminology
 
@@ -34,8 +35,9 @@ This document specifies the methodology. The key words **MUST**, **MUST NOT**, *
 | **SOW ID** | The date as `YYYYMMDD`, a hyphen and a slug, e.g. `20261108-lora-improvements`. No sequence numbers. IDs sort by date. |
 | **`wip/`** | The folder of accepted SOWs whose work is in flight. Empty means nothing is in flight. |
 | **Trivial change** | A change that does not alter the README. It needs no SOW. |
+| **TL;DR** | The first section of every SOW: goal, context, in, out. 100 words at most; 20 seconds to read. |
 
-A SOW has two halves. The human half, a page or two, holds why, what is out of scope, the decisions and the success criteria. The agent half holds the plan, as phases.
+A SOW has two halves. The human half holds the TL;DR, the decisions and the success criteria. The agent half holds the plan, as phases. Section 4 fixes the shape and the limits.
 
 ```
 README.md                          Purpose, Rules, How it works
@@ -46,7 +48,53 @@ src/  tests/  ...                  code
 
 *Figure 1. A Sassy project with one change in flight. Nothing else in the tree is hand-written prose.*
 
-## 4. Requirements
+## 4. Shape of a SOW
+
+A SOW is written for two readers. The approver reads the TL;DR and nothing else, and must be able to say yes or no. The agent reads all of it, plus the README.
+
+```markdown
+# <title>
+
+## TL;DR
+
+**Goal:** <one sentence: what is true when this is done>
+
+**Context:** <the project's purpose in a clause, and why this change, now>
+
+**In:**
+- <1 to 3 bullets: what this includes>
+
+**Out:**
+- <1 to 3 bullets: what this does not include>
+
+## Decisions
+- <what was argued and settled, one line each>
+
+## Done when
+- <success criteria a reviewer can check>
+
+## Plan
+1. <phase: one commit, one line>
+```
+
+*Figure 2. The shape of a SOW. Human half: TL;DR, Decisions, Done when. Agent half: Plan.*
+
+The TL;DR is fully self-contained. Someone approving SOWs across a hundred projects reads it knowing only what the project is for. So the Context restates that, briefly, and ties the change to the project's goals and rules. It never says "see the design doc" or "as discussed".
+
+| Part | Limit |
+|---|---|
+| Goal | One sentence, 25 words at most |
+| Context | 40 words at most |
+| In | 1 to 3 bullets |
+| Out | 1 to 3 bullets, never empty: naming what is excluded is half the scope |
+| TL;DR | 100 words at most, about 20 seconds at reading speed |
+| Whole SOW | 600 words at most |
+
+*Table 1. Word limits. A word is any run of letters or digits; markdown punctuation does not count.*
+
+The limits hold whether the work takes an hour or a month. A month of work that won't fit in 600 words is several SOWs. The agent half stays short because the agent reads the code: a plan names phases and what each must achieve, not how to type it.
+
+## 5. Requirements
 
 - **R1** A project **MUST** have exactly one README, with Purpose, Rules and How it works.
 - **R2** Every non-trivial change **MUST** have a SOW.
@@ -56,25 +104,27 @@ src/  tests/  ...                  code
 - **R6** Every commit for a SOW **MUST** start its title with `[SOW <id>]`, then two spaces and the summary.
 - **R7** A SOW **MUST** be deleted when its work is done or abandoned. The deleting commit says which, and why.
 - **R8** Review **MUST NOT** resolve a contradiction with the README silently. Contradictions go to a human.
+- **R9** A SOW **MUST** open with a TL;DR of Goal, Context, In and Out, understandable by someone who knows only the project's purpose (section 4).
+- **R10** A SOW **MUST** stay within the word limits of Table 1, as written and as edited mid-flight.
 
 ```
 [SOW 20261108-lora-improvements]  Load LoRA adapters at startup
 ```
 
-*Figure 2. A commit title under R6.*
+*Figure 3. A commit title under R6.*
 
-## 5. Lifecycle of a SOW
+## 6. Lifecycle of a SOW
 
 A SOW is drafted in its own diff, lands in `wip/` when accepted, and is deleted by the commit that finishes or abandons the work.
 
 1. **Draft.** The SOW goes up as its own diff. Drafts never land in the tree.
-2. **Check.** Review reads it against the README and every SOW in `wip/`. If it changes Purpose or Rules, it is an amendment and is discussed first.
-3. **Accept.** A human closes every open question and lands the SOW diff.
+2. **Check.** The linter checks its shape and length. Review reads it against the README and every SOW in `wip/`. If it changes Purpose or Rules, it is an amendment and is discussed first.
+3. **Accept.** A human reads the TL;DR, closes every open question and lands the SOW diff.
 4. **Build.** Work lands in phases, one commit each, each keeping the README true (R5). If the plan changes, the SOW is edited in a diff.
 5. **Close.** The final commit confirms the success criteria were met and deletes the SOW.
 6. **Abandon** (alternative to 5). The SOW is deleted with `Abandoned: <reason>` in the commit message. Phases that already landed stay described in the README.
 
-*Figure 3. The lifecycle. Acceptance is the human gate: nothing lands before it.*
+*Figure 4. The lifecycle. Acceptance is the human gate: nothing lands before it.*
 
 Afterwards the SOW lives only in git history, and one command finds every commit that delivered it:
 
@@ -82,7 +132,7 @@ Afterwards the SOW lives only in git history, and one command finds every commit
 git log -F --grep "[SOW 20261108-lora-improvements]"
 ```
 
-## 6. Enforcement
+## 7. Enforcement
 
 CI enforces the mechanical rules. Review always reads the README, plus the SOW when one applies.
 
@@ -91,6 +141,8 @@ CI enforces the mechanical rules. Review always reads the README, plus the SOW w
 | **SOW ref present** | CI | A commit changes the README and its title has no `[SOW <id>]` prefix (R2, R6) |
 | **SOW ref resolves** | CI | `[SOW <id>]` names a file not in `wip/` at that commit, or in the same stack |
 | **No stray docs** | CI | Hand-written prose files appear outside the README and `wip/` |
+| **SOW shape** | CI | A SOW in `wip/` lacks the TL;DR parts or the Decisions, Done when and Plan sections, or has open questions (R9) |
+| **SOW length** | CI | A SOW breaks a limit in Table 1 (R10) |
 | **SOW draft** | Review | It breaks a Rule or changes Purpose without being flagged as an amendment |
 | **Build commit** | Review | It departs from the SOW, breaks a Rule, or leaves How it works untrue |
 | **Close-out** | Review | The success criteria are not shown to be met |
@@ -99,9 +151,9 @@ CI enforces the mechanical rules. Review always reads the README, plus the SOW w
 | **README drift** | Weekly audit (configurable) | How it works no longer matches the code. The audit opens fixes. |
 | **README length** | Review | The README takes more than 10 minutes to read carefully. Prune before adding. |
 
-*Table 1. Checks, who runs them, and when they fail.*
+*Table 2. Checks, who runs them, and when they fail.*
 
-## 7. Workflows and edge cases
+## 8. Workflows and edge cases
 
 | Scenario | What happens |
 |---|---|
@@ -114,11 +166,13 @@ CI enforces the mechanical rules. Review always reads the README, plus the SOW w
 | A SOW sits in `wip/` for more than 30 days | The sweep flags it. Finish it, cut its scope, or abandon it. |
 | A decision changes mid-flight | Edit the SOW in a diff. If the change touches Purpose or Rules, it becomes an amendment (R4). |
 | A one-line bug fix | Trivial: no SOW, unless it changes what the README says. |
+| A SOW won't fit in 600 words | It is more than one change. Split it into SOWs that each stand alone, and land them in order. |
+| The approver can't follow the TL;DR | The SOW fails review (R9). Rewrite the Context; don't add a link. |
 | You want a performance dashboard across the support matrix | The matrix is config and the bench harness is code, both in the tree. Results publish outside it, linked from the README. Thresholds that matter become CI gates. |
 
-*Table 2. What happens when.*
+*Table 3. What happens when.*
 
-## 8. Default README rules
+## 9. Default README rules
 
 Every Sassy project starts with these in its Rules section. A project **MAY** amend them like any other rule.
 
@@ -128,7 +182,7 @@ Every Sassy project starts with these in its Rules section. A project **MAY** am
    - **Banned:** commented-out code, TODOs (do it or write a SOW), changelogs, and references to SOWs.
 3. **SOW refs live in commit titles only,** never in code or comments.
 
-## 9. Products and derivatives
+## 10. Products and derivatives
 
 One product, one README.
 
@@ -137,7 +191,7 @@ One product, one README.
 
 A derivative inherits nothing. Its README states its own rules in full and names the parent only as a dependency.
 
-## 10. Adopting Sassy on an existing codebase
+## 11. Adopting Sassy on an existing codebase
 
 The first SOW of an adoption is the README itself, written from the code as it stands today.
 
