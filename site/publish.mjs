@@ -27,5 +27,5 @@ try {
   } else console.log('gh-pages already up to date');
 } finally {
   git(['worktree', 'remove', '--force', wt]);
-  try { git(['branch', '-D', 'gh-pages-tmp']); } catch {}
+  if (!hasBranch) git(['branch', '-D', 'gh-pages-tmp']);
 }
