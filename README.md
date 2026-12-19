@@ -6,20 +6,30 @@
 
 Sassy is a spec process with two kinds of file: one README that states what is true now, and one statement of work (SOW) per change in flight, each readable in 20 seconds. This repo holds the spec, the tools that enforce it, and the site that explains it. It runs under its own rules.
 
-## Rules
+## Sassy core 0.3: don't edit in place, override below
 
-1. **The spec is the product.** `spec/sassy.md` is the single source of the method. *Why:* one source cannot drift from itself.
-2. **No documentation.** The only hand-maintained prose is this README, `wip/`, and the product files in `spec/` and `templates/`. `CLAUDE.md` and `AGENTS.md` say one thing: read the README. *Why:* every extra prose file is a place for drift to hide. (Amends default rule 1 to name the product files.)
-3. **Comments say why, never what.** No commented-out code, TODOs, changelogs or SOW references in code. *Why:* the code says what; history says when.
-4. **SOW refs live in commit titles only.** *Why:* `git log --grep` is the archive.
-5. **Every commit leaves this README true.** *Why:* it is what agents read first.
-6. **Who rules:** Lloyd Hilaiel accepts SOWs and amendments.
+*[Sassy](https://github.com/lloyd/sassy) 0.3, by Lloyd Hilaiel: a minimal spec system of one README plus one statement of work (SOW) per change in flight. To override a rule, delete it here and write your own under Local rules.*
+
+- **This README is the source of truth** for what this project is and why. *Why:* one source can't drift from itself.
+- **One SOW per piece of work in `wip/`, opening with a TL;DR (Goal, Context, In, Out); when it's done or abandoned, fold what matters into this README and delete it.** *Why:* truth lives here, history in git.
+- **A SOW's TL;DR runs 100 words at most, and the whole SOW 600 words at most.** *Why:* the approver can read what they approve.
+- **If the code and this README disagree, that's a bug.** Fix one of them. *Why:* drift is what Sassy exists to stop.
+- **The owner named under Local rules accepts every SOW, and every change to Purpose or the rules, before its work lands.** *Why:* humans decide, agents execute.
+- **Comments say why, never what.** Required on every `unsafe` block and any non-obvious constant, workaround or math. Banned: commented-out code, TODOs, changelogs and SOW refs. *Why:* the code says what.
+- **Commits for a SOW start their title with `[SOW <id>]`,** the id being the SOW's file name, `YYYYMMDD-slug`. *Why:* `git log --grep` is the archive.
+
+## Local rules
+
+1. **Owner:** Lloyd Hilaiel accepts SOWs and amendments.
+2. **The spec is the product.** `spec/sassy.md` is the single source of the method. *Why:* one source cannot drift from itself.
+3. **No documentation.** The only hand-maintained prose is this README, `wip/`, and the product files in `spec/` and `templates/`. `CLAUDE.md` and `AGENTS.md` say one thing: read the README. *Why:* every extra prose file is a place for drift to hide.
+4. **Every commit leaves this README true.** *Why:* it is what agents read first.
 
 ## How it works
 
 ```
 README.md        this file
-spec/sassy.md    the spec, v0.2
+spec/sassy.md    the spec, v0.3
 templates/       starter README.md and sow.md for adopters
 lib/sow-lint.mjs the SOW linter; no dependencies, runs in Node and the browser
 bin/sassy.mjs    CLI: lint, commits, docs, stale, check
@@ -28,7 +38,8 @@ site/            the GitHub Pages site: template, styles, interactive demos, bui
 wip/             SOWs in flight (empty = nothing in flight)
 ```
 
-- **Spec v0.2.** A SOW opens with a TL;DR (Goal, Context, In, Out) of 100 words at most, and the whole SOW is 600 words at most (spec section 4, R9, R10).
+- **Spec v0.3.** Every README carries the versioned core block verbatim; a project overrides a core rule by deleting it and writing its own under Local rules (spec section 9, R11). A SOW opens with a TL;DR (Goal, Context, In, Out) of 100 words at most, and the whole SOW is 600 words at most (section 4, R9, R10).
+- **Versions.** Each spec version is a git tag `v<version>` with a GitHub release, and the tag holds that version's exact core block (spec section 9).
 
 - **Checks.** `npx sassy lint` checks every SOW in `wip/` against R9 and R10. `npx sassy commits <range>` checks `[SOW <id>]` titles (R2, R6). `npx sassy docs` finds stray prose. `npm run check` runs all of them on this repo. Other projects run it with `npx github:lloyd/sassy check`.
 - **Site.** `npm run build` renders `spec/sassy.md` into `dist/`, alongside the raw spec, templates and `llms.txt`. The page's demos (drift animation, file tree, lifecycle, 20-second challenge, live linter) are code in `site/app.js`, and the linter is `lib/sow-lint.mjs` itself. `npm run publish` commits `dist/` to the `gh-pages` branch, served at https://lloyd.github.io/sassy/. Nothing in `dist/` is edited by hand.
