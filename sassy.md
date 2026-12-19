@@ -4,11 +4,11 @@
 
 | Version | Status | Date | Author |
 |---|---|---|---|
-| 0.2 | Draft | 2026-12-05 | Lloyd Hilaiel with Claude |
+| 0.3 | Draft | 2026-12-19 | Lloyd Hilaiel with Claude |
 
-**Abstract.** Sassy is a spec process with two kinds of file: one README that states what is true now, and one statement of work (SOW) per change in flight. No other hand-maintained prose lives in the tree. Generated artifacts are fine.
+**Abstract.** Sassy is a spec process with two kinds of file: one README that states what is true now, and one statement of work (SOW) per change in flight. No other hand-maintained prose lives in the tree. Generated artifacts are fine. Every README carries Sassy's rules itself, in a versioned core block, so a project never reads upstream Sassy to know its rules.
 
-**Status.** Version 0.2, a draft. It replaces 0.1 and changes one thing: every SOW must be understood in 20 seconds. A SOW now opens with a fixed TL;DR (goal, context, in, out) and has hard word limits (section 4, R9, R10). Version 0.1 showed the system works; it also showed SOWs grow until nobody reads them, and an unread SOW is not really accepted.
+**Status.** Version 0.3, a draft. It replaces 0.2 and changes one thing: Sassy is statically linked. Every README carries a verbatim, versioned core block of rules, and a project overrides a rule by deleting it from the block and writing its own below (section 9, R11). Version 0.2 left projects pointing upstream for part of their rules, so upstream changes reached them unreliably and nobody could make the rules their own. Version 0.2 made every SOW readable in 20 seconds; that stays.
 
 ## 1. Conventions
 
@@ -26,11 +26,13 @@ This document specifies the methodology. The key words **MUST**, **MUST NOT**, *
 
 | Term | Meaning |
 |---|---|
-| **README** | The product's constitution: one file at the root, with three sections, Purpose, Rules and How it works. Readable in 10 minutes at a careful pace. |
+| **README** | The product's constitution: one file at the root, with four sections, Purpose, the Sassy core, Local rules and How it works. Readable in 10 minutes at a careful pace. |
 | **Purpose** | What the product is for, in a sentence or two. |
-| **Rules** | What must always hold, each with a one-line reason. Includes who may rule on amendments. |
+| **Rules** | What must always hold, each with a one-line reason: the core block plus the Local rules. |
+| **Core block** | The section headed `## Sassy core <version>`, pasted verbatim from a Sassy release (section 9). |
+| **Local rules** | The project's own rules, below the core block. They name the owner, who may rule on amendments. |
 | **How it works** | What exists today: parts, flows, what is supported. |
-| **Amendment** | Any change to Purpose or Rules. |
+| **Amendment** | Any change to Purpose, the Local rules, or which core rules the block keeps. |
 | **SOW** | A statement of work for one change: `wip/<id>.md`. |
 | **SOW ID** | The date as `YYYYMMDD`, a hyphen and a slug, e.g. `20261108-lora-improvements`. No sequence numbers. IDs sort by date. |
 | **`wip/`** | The folder of accepted SOWs whose work is in flight. Empty means nothing is in flight. |
@@ -40,7 +42,7 @@ This document specifies the methodology. The key words **MUST**, **MUST NOT**, *
 A SOW has two halves. The human half holds the TL;DR, the decisions and the success criteria. The agent half holds the plan, as phases. Section 4 fixes the shape and the limits.
 
 ```
-README.md                          Purpose, Rules, How it works
+README.md                          Purpose, Sassy core, Local rules, How it works
 wip/
   20261108-lora-improvements.md    the one change in flight
 src/  tests/  ...                  code
@@ -96,16 +98,17 @@ The limits hold whether the work takes an hour or a month. A month of work that 
 
 ## 5. Requirements
 
-- **R1** A project **MUST** have exactly one README, with Purpose, Rules and How it works.
+- **R1** A project **MUST** have exactly one README, with Purpose, the Sassy core block, Local rules and How it works.
 - **R2** Every non-trivial change **MUST** have a SOW.
 - **R3** A SOW **MUST** be accepted before any of its work lands. Work **MAY** be written before acceptance: the gate is on landing, not on typing.
-- **R4** An amendment **MUST** be discussed with, and accepted by, whoever the README names as able to rule.
+- **R4** An amendment **MUST** be discussed with, and accepted by, the owner the Local rules name.
 - **R5** Every commit **MUST** leave the README true. A commit that changes behavior updates How it works in the same commit.
 - **R6** Every commit for a SOW **MUST** start its title with `[SOW <id>]`, then two spaces and the summary.
 - **R7** A SOW **MUST** be deleted when its work is done or abandoned. The deleting commit says which, and why.
 - **R8** Review **MUST NOT** resolve a contradiction with the README silently. Contradictions go to a human.
 - **R9** A SOW **MUST** open with a TL;DR of Goal, Context, In and Out, understandable by someone who knows only the project's purpose (section 4).
-- **R10** A SOW **MUST** stay within the word limits of Table 1, as written and as edited mid-flight.
+- **R10** A SOW **MUST** stay within the word limits of Table 1, as written and as edited mid-flight, unless the project overrides the core length rule.
+- **R11** The core block **MUST** match its stamped release word for word, except for whole rules deleted from it. A rule is changed only by deleting it there and writing the new rule under Local rules.
 
 ```
 [SOW 20261108-lora-improvements]  Load LoRA adapters at startup
@@ -143,6 +146,7 @@ CI enforces the mechanical rules. Review always reads the README, plus the SOW w
 | **No stray docs** | CI | Hand-written prose files appear outside the README and `wip/` |
 | **SOW shape** | CI | A SOW in `wip/` lacks the TL;DR parts or the Decisions, Done when and Plan sections, or has open questions (R9) |
 | **SOW length** | CI | A SOW breaks a limit in Table 1 (R10) |
+| **Core block intact** | Review | The core block differs from its stamped release by more than whole deleted rules (R11) |
 | **SOW draft** | Review | It breaks a Rule or changes Purpose without being flagged as an amendment |
 | **Build commit** | Review | It departs from the SOW, breaks a Rule, or leaves How it works untrue |
 | **Close-out** | Review | The success criteria are not shown to be met |
@@ -172,15 +176,39 @@ CI enforces the mechanical rules. Review always reads the README, plus the SOW w
 
 *Table 3. What happens when.*
 
-## 9. Default README rules
+## 9. The core block
 
-Every Sassy project starts with these in its Rules section. A project **MAY** amend them like any other rule.
+Every Sassy project pastes the core block into its README, right after Purpose, and never rewords it. The block is the whole of what a project must follow, so a project never has to read upstream Sassy.
 
-1. **No documentation.** The only hand-maintained prose in the tree is the README and `wip/`. No design docs, notes, decision records or per-folder READMEs. Agent instruction files (`CLAUDE.md`, `AGENTS.md`) say one thing: read the README. Generated artifacts (benchmark results, dashboards, API references) are allowed if one command regenerates them and nobody edits them by hand. They usually belong outside the tree, published by CI, with the README linking to them.
-2. **Comments say why, never what.**
-   - **Required** where the code can't speak for itself: the safety argument on every `unsafe` block, and the reason behind a non-obvious constant, workaround or piece of math.
-   - **Banned:** commented-out code, TODOs (do it or write a SOW), changelogs, and references to SOWs.
-3. **SOW refs live in commit titles only,** never in code or comments.
+```markdown
+## Sassy core 0.3: don't edit in place, override below
+
+*[Sassy](https://github.com/lloyd/sassy) 0.3, by Lloyd Hilaiel: a minimal spec system of one README plus one statement of work (SOW) per change in flight. To override a rule, delete it here and write your own under Local rules.*
+
+- **This README is the source of truth** for what this project is and why. *Why:* one source can't drift from itself.
+- **One SOW per piece of work in `wip/`, opening with a TL;DR (Goal, Context, In, Out); when it's done or abandoned, fold what matters into this README and delete it.** *Why:* truth lives here, history in git.
+- **A SOW's TL;DR runs 100 words at most, and the whole SOW 600 words at most.** *Why:* the approver can read what they approve.
+- **If the code and this README disagree, that's a bug.** Fix one of them. *Why:* drift is what Sassy exists to stop.
+- **The owner named under Local rules accepts every SOW, and every change to Purpose or the rules, before its work lands.** *Why:* humans decide, agents execute.
+- **No documentation.** The only hand-maintained prose is this README and `wip/`; `CLAUDE.md` and `AGENTS.md` say only "read the README". Generated files are fine if one command rebuilds them. *Why:* every extra prose file is a place for drift to hide.
+- **Comments say why, never what.** Required on every `unsafe` block and any non-obvious constant, workaround or math. Banned: commented-out code, TODOs, changelogs and SOW refs. *Why:* the code says what.
+- **Commits for a SOW start their title with `[SOW <id>]`,** the id being the SOW's file name, `YYYYMMDD-slug`. *Why:* `git log --grep` is the archive.
+```
+
+*Figure 5. The core block for 0.3, exactly as pasted. It ends at the next `##` heading.*
+
+- **Overriding.** To change or drop a core rule, delete the whole rule from the block and write whatever you want under Local rules. A rule missing from the block shows what was removed; no numbers or markers are needed.
+- **The owner.** The core names no one, so the Local rules always start by naming the owner.
+- **Versions.** Each Sassy version is a git tag `v<version>` and a GitHub release in the Sassy repository. The tag holds that version's exact core block. Versions 0.1 and 0.2 are tagged at the commits where their specs landed.
+
+```markdown
+## Local rules
+
+1. **Owner:** Dana Reyes accepts SOWs and amendments.
+2. **A SOW's TL;DR runs 100 words at most, and the whole SOW 1,000 words at most.** *Why:* this project's SOWs carry hardware matrices.
+```
+
+*Figure 6. Local rules that name the owner and replace the core length rule, which this project deleted from its block.*
 
 ## 10. Products and derivatives
 
@@ -189,19 +217,27 @@ One product, one README.
 - **Augmenting a product** (for example, adding LoRA and fine-tuning to the Rust inference stack) changes its Purpose, so it is an amendment to that README.
 - **A derivative product** (for example, a training-only tool built on the inference stack) gets its own README and its own `wip/`.
 
-A derivative inherits nothing. Its README states its own rules in full and names the parent only as a dependency.
+A derivative inherits nothing. Its README carries its own core block and Local rules, and names the parent only as a dependency.
 
-## 11. Adopting Sassy on an existing codebase
+## 11. New projects, adoption and upgrades
 
-The first SOW of an adoption is the README itself, written from the code as it stands today.
+A new project, a retrofit of an existing codebase and an upgrade to a later Sassy version run the same five steps, and land as one SOW the owner accepts. Only the starting point differs.
 
-1. **Purpose: a human writes it.** Intent can't be read from code.
-2. **Rules: seed, then mine.** Start with the rules already held. An agent proposes others the code seems to follow, each with evidence of where it holds and where it breaks. A human rules on each:
-   - **Keep:** it becomes a rule.
-   - **Reject:** it was an accident.
-   - **Adopt as a goal:** it becomes a rule, and fixing the code that breaks it becomes the next SOW.
-3. **How it works: an agent writes it, citing files.** A fresh agent checks it against the code.
-4. **Conflicts become questions for a human,** never silent fixes.
-5. **Delete everything else.** Existing design docs and notes are folded into the README or removed.
+1. **Find the core.** Look for a heading that starts `## Sassy core <version>` in the README. None means new or retrofit; one means upgrade.
+2. **Check it against its stamp.** Compare the block with the text at that version's tag. Whole deleted rules are allowed. Any other difference is an edit in place: flag it, and the owner moves it to Local rules or drops it.
+3. **Paste the new core.** Replace the whole block with the target version's text, or insert it after Purpose. Then delete again each core rule that was missing from the old block, but only if its text is unchanged since the old version. If it changed, ask the owner.
+4. **Reconcile the rules.** Read every local rule, and in a retrofit every convention the repo already has, against the new core:
+    - **Covered by the core:** delete it.
+    - **Conflicts with a rule still in the core:** ask the owner, then delete that core rule or drop the local one.
+    - **Anything else:** keep it under Local rules. In a retrofit an agent proposes rules the code seems to follow, each with evidence of where it holds and where it breaks, and the owner keeps, rejects or adopts each as a goal.
+5. **Audit for drift.** Hold How it works against the code. Each mismatch becomes a fix, a question for the owner, or a SOW. Conflicts are always questions for a human, never silent fixes.
+
+| Start | Step 1 finds | What the pass does |
+|---|---|---|
+| New project | No core | A human writes Purpose; paste the core; name the owner under Local rules. Steps 2, 4 and 5 have nothing to do. |
+| Retrofit | No core | A human writes Purpose; paste the core; turn existing conventions (old README rules, `CLAUDE.md`, `AGENTS.md`, stray docs) into local rules or delete them; an agent writes How it works, citing files. Step 5 is the drift audit. |
+| Upgrade | An older core | Run all five steps. Step 4 is where conflicts with the new version surface. |
+
+*Table 4. Where each kind of pass starts.*
 
 The README lands describing the codebase as it is, before any new feature. The first real change then tests the process.
