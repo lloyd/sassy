@@ -27,6 +27,7 @@
     <a href="#why">Why</a>
     <a href="#files">Two files</a>
     <a href="#lifecycle">Lifecycle</a>
+    <a href="#core">Core block</a>
     <a href="#sow">20-second SOW</a>
     <a href="#adopt">Adopt</a>
     <a href="#spec">Spec</a>
@@ -100,7 +101,7 @@
     <li><span class="n">2</span><div><h3>Rigorous, but lightweight.</h3><p>Every change is checked against the README, and the whole system is two kinds of file.</p></div></li>
     <li><span class="n">3</span><div><h3>Document the present.</h3><p>The README says what is true now. SOWs say what is in flight now. No roadmaps, no decision archives.</p></div></li>
     <li><span class="n">4</span><div><h3>Front-load the human part.</h3><p>People argue, decide and set success criteria before any work lands. Agents execute.</p></div></li>
-    <li class="new"><span class="n">5</span><div><h3>Readable in 20 seconds. <span class="badge">v0.2</span></h3><p>A busy approver who knows only the project's purpose can understand any SOW, and so can actually accept it.</p></div></li>
+    <li><span class="n">5</span><div><h3>Readable in 20 seconds. <span class="badge">v0.2</span></h3><p>A busy approver who knows only the project's purpose can understand any SOW, and so can actually accept it.</p></div></li>
   </ol>
 </section>
 
@@ -171,10 +172,24 @@
   </div>
 </section>
 
-<!-- ───────────────────────── 20-second SOW ───────────────────────── -->
-<section class="section alt" id="sow">
+<!-- ───────────────────────── Core block ───────────────────────── -->
+<section class="section alt" id="core">
   <div class="section-head">
-    <p class="kicker"><span class="badge">New in v0.2</span></p>
+    <p class="kicker"><span class="badge">New in v0.3</span></p>
+    <h2>Statically linked.<br><em>Your README carries the rules.</em></h2>
+    <p class="sub">Version 0.2 left projects pointing upstream for part of their rules, so upstream changes reached them unreliably and nobody could make the rules their own. Version 0.3 puts every rule in a versioned core block that you paste into your README, word for word. After that, your project never has to read this site to know its rules.</p>
+  </div>
+  <div class="codebox">
+    <pre id="core-block"><code>{{CORE}}</code></pre>
+    <button class="btn small ghost copy" data-copy-from="core-block">Copy</button>
+  </div>
+  <p class="answer">To change or drop a rule, <mark>delete it from the block</mark> and write whatever you want under Local rules. A missing rule shows what was removed. Upgrading means pasting the new block and checking your local rules against it.</p>
+</section>
+
+<!-- ───────────────────────── 20-second SOW ───────────────────────── -->
+<section class="section" id="sow">
+  <div class="section-head">
+    <p class="kicker"><span class="badge">Since v0.2</span></p>
     <h2>The 20-second SOW.</h2>
     <p class="sub">Version 0.1 showed that Sassy works. It also showed that SOWs grow until nobody reads them, and an unread SOW isn't really accepted. Version 0.2 fixes the shape and caps the length, so someone supporting a hundred projects can still give a real yes.</p>
   </div>
@@ -253,7 +268,7 @@
 </section>
 
 <!-- ───────────────────────── Adopt ───────────────────────── -->
-<section class="section" id="adopt">
+<section class="section alt" id="adopt">
   <div class="section-head">
     <p class="kicker">Adopt</p>
     <h2>Five minutes to start.<br><em>One SOW to prove it.</em></h2>
@@ -271,9 +286,13 @@ are in https://lloyd.github.io/sassy/templates/.
 
 Write README.md from the code as it stands today:
 - Purpose: leave a placeholder. I write it.
-- Rules: start from the Sassy defaults, then propose
-  rules the code already follows, each with evidence
-  of where it holds and where it breaks. I rule on each.
+- Paste the Sassy core block from the README
+  template, word for word, after Purpose.
+- Local rules: name me as owner, then propose rules
+  the code already follows, each with evidence of
+  where it holds and where it breaks. I rule on each.
+  Drop conventions the core covers; conflicts with
+  the core come to me.
 - How it works: describe what exists, citing files.
 
 Fold anything true from existing docs into the README,

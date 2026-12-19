@@ -63,6 +63,11 @@ try {
 const historyJson = JSON.stringify(history.map(([h, d, s]) => ({ h, d, s })));
 
 const sowTemplate = read('templates/sow.md');
+// The core block is shown from the README template, so the page shows exactly what adopters paste.
+const readmeTemplate = read('templates/README.md');
+const coreStart = readmeTemplate.indexOf('## Sassy core');
+const coreEnd = readmeTemplate.indexOf('\n## ', coreStart + 1);
+const coreBlock = readmeTemplate.slice(coreStart, coreEnd).trim();
 const vars = {
   SPEC: specHtml,
   TOC: tocHtml,
@@ -77,6 +82,7 @@ const vars = {
   CONTEXT_WORDS: LIMITS.contextWords,
   WPM: READ_WPM,
   SOW_TEMPLATE: esc(sowTemplate),
+  CORE: esc(coreBlock),
   HISTORY: historyJson.replace(/</g, '\\u003c'),
 };
 
