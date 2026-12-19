@@ -43,4 +43,9 @@ wip/             SOWs in flight (empty = nothing in flight)
 
 - **Checks.** `npx sassy lint` checks every SOW in `wip/` against R9 and R10. `npx sassy commits <range>` checks `[SOW <id>]` titles (R2, R6). `npx sassy docs` finds stray prose. `npm run check` runs all of them on this repo. Other projects run it with `npx github:lloyd/sassy check`.
 - **Site.** `npm run build` renders `spec/sassy.md` into `dist/`, alongside the raw spec, templates and `llms.txt`. The page's demos (drift animation, file tree, lifecycle, 20-second challenge, live linter) are code in `site/app.js`, and the linter is `lib/sow-lint.mjs` itself. `npm run publish` commits `dist/` to the `gh-pages` branch, served at https://lloyd.github.io/sassy/. Nothing in `dist/` is edited by hand.
+- **Publishing a version.** A version is published only when all four steps are done, in this order:
+  1. Land it on `main` and push, with the version updated in `spec/sassy.md`, `package.json`, this README and `templates/README.md`. `npm run check` and `npm test` pass.
+  2. Close every SOW, so `wip/` is empty.
+  3. Tag that commit and push the tag: `git tag -a v<version> -m "Sassy <version>"`, then `git push origin v<version>`.
+  4. Update the site from the tagged commit: `npm ci`, then `npm run publish`. Check that https://lloyd.github.io/sassy/ shows the new version.
 - **History.** Every change is findable: `git log -F --grep "[SOW <id>]"`. Closed SOWs live only in git.
