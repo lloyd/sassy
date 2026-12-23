@@ -103,7 +103,7 @@ The limits hold whether the work takes an hour or a month. A month of work that 
 - **R3** A SOW **MUST** be accepted before any of its work lands. Work **MAY** be written before acceptance: the gate is on landing, not on typing.
 - **R4** An amendment **MUST** be discussed with, and accepted by, the owner the Local rules name.
 - **R5** Every commit **MUST** leave the README true. A commit that changes behavior updates How it works in the same commit.
-- **R6** Every commit for a SOW **MUST** start its title with `[SOW <id>]`, then two spaces and the summary.
+- **R6** Every commit for a SOW **MUST** start its title with `[SOW <id>]`, then a summary.
 - **R7** A SOW **MUST** be deleted when its work is done or abandoned. The deleting commit says which, and why.
 - **R8** Review **MUST NOT** resolve a contradiction with the README silently. Contradictions go to a human.
 - **R9** A SOW **MUST** open with a TL;DR of Goal, Context, In and Out, understandable by someone who knows only the project's purpose (section 4).
@@ -111,7 +111,7 @@ The limits hold whether the work takes an hour or a month. A month of work that 
 - **R11** The core block **MUST** match its stamped release word for word, except for whole rules deleted from it. A rule is changed only by deleting it there and writing the new rule under Local rules.
 
 ```
-[SOW 20261108-lora-improvements]  Load LoRA adapters at startup
+[SOW 20261108-lora-improvements] Load LoRA adapters at startup
 ```
 
 *Figure 3. A commit title under R6.*
