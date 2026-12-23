@@ -116,3 +116,8 @@ test('the installed hooks judge what is staged', (t) => {
   put('.git/hooks/pre-commit', '#!/bin/sh\n');
   assert.throws(() => install(), "someone else's hook stays");
 });
+
+test('the starter workflow pins this release', () => {
+  const { version } = JSON.parse(read('package.json'));
+  assert.ok(read('templates/ci.yml').includes(`sassy.yml@v${version}\n`));
+});

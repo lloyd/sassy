@@ -1,0 +1,43 @@
+# Called by other projects: see templates/ci.yml.
+name: sassy
+on:
+  workflow_call:
+    inputs:
+      allow:
+        description: Paths that may hold prose besides the README and wip/, separated by spaces
+        type: string
+        default: ''
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: project
+          fetch-depth: 0
+          # The branch itself: GitHub's merge commit would add a title nobody wrote.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: sassy
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - working-directory: project
+        env:
+          ALLOW: ${{ inputs.allow }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -f
+          args=()
+          for path in $ALLOW; do args+=(--allow "$path"); done
+          # A new branch or a force push has no usable base, so only the tree is checked.
+          if git merge-base "$BASE" HEAD >/dev/null 2>&1; then args+=(--base "$BASE"); fi
+          node ../sassy/bin/sassy.mjs check "${args[@]}"
