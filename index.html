@@ -542,7 +542,7 @@ src/  tests/  ...                  code
 <pre><code>git log -F --grep &quot;[SOW 20261108-lora-improvements]&quot;
 </code></pre>
 <h2 id="spec-7-enforcement"><a class="anchor" href="#spec-7-enforcement"><span class="secnum">7</span>Enforcement</a></h2>
-<p>CI enforces the mechanical rules. Review always reads the README, plus the SOW when one applies.</p>
+<p>Git hooks and CI enforce the mechanical rules: the hooks before a commit exists, CI in case a clone has none. Review always reads the README, plus the SOW when one applies.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -553,33 +553,53 @@ src/  tests/  ...                  code
 </thead>
 <tbody><tr>
 <td><strong>SOW ref present</strong></td>
-<td>CI</td>
+<td>Hook, CI</td>
 <td>A commit changes the README and its title has no <code>[SOW &lt;id&gt;]</code> prefix (R2, R6)</td>
 </tr>
 <tr>
 <td><strong>SOW ref resolves</strong></td>
-<td>CI</td>
+<td>Hook, CI</td>
 <td><code>[SOW &lt;id&gt;]</code> names a file not in <code>wip/</code> at that commit, or in the same stack</td>
 </tr>
 <tr>
 <td><strong>No stray docs</strong></td>
-<td>CI</td>
+<td>Hook, CI</td>
 <td>Hand-written prose files appear outside the README and <code>wip/</code></td>
 </tr>
 <tr>
 <td><strong>SOW shape</strong></td>
-<td>CI</td>
+<td>Hook, CI</td>
 <td>A SOW in <code>wip/</code> lacks the TL;DR parts or the Decisions, Done when and Plan sections, or has open questions (R9)</td>
 </tr>
 <tr>
 <td><strong>SOW length</strong></td>
-<td>CI</td>
+<td>Hook, CI</td>
 <td>A SOW breaks a limit in Table 1 (R10)</td>
 </tr>
 <tr>
+<td><strong>SOW deletion explained</strong></td>
+<td>Hook, CI</td>
+<td>A commit deletes a SOW without its ID in the title, or without saying it is done or why it was abandoned (R7)</td>
+</tr>
+<tr>
+<td><strong>README shape</strong></td>
+<td>Hook, CI</td>
+<td>A section is missing or out of order, or Local rules name no owner (R1)</td>
+</tr>
+<tr>
 <td><strong>Core block intact</strong></td>
-<td>Review</td>
+<td>Hook, CI</td>
 <td>The core block differs from its stamped release by more than whole deleted rules (R11)</td>
+</tr>
+<tr>
+<td><strong>README paths</strong></td>
+<td>Hook, CI</td>
+<td>The README names a path under a tracked folder that doesn&#39;t exist</td>
+</tr>
+<tr>
+<td><strong>Banned comments</strong></td>
+<td>Hook, CI</td>
+<td>A comment holds a TODO or a SOW ref</td>
 </tr>
 <tr>
 <td><strong>SOW draft</strong></td>
@@ -804,7 +824,7 @@ src/  tests/  ...                  code
 
 1. &lt;Phase: one commit, one line.&gt;
 </textarea>
-<script type="application/json" id="history-data">[{"h":"4e1b5eb","d":"2026-12-19","s":"[SOW 20261219-publishing-steps]  Close: criteria met, SOW deleted"},{"h":"e28e1d3","d":"2026-12-19","s":"[SOW 20261219-publishing-steps]  README: the four steps to publish a version"},{"h":"5b65ca9","d":"2026-12-19","s":"[SOW 20261219-publishing-steps]  Accept SOW: document how to publish a version"},{"h":"3b5689c","d":"2026-12-19","s":"[SOW 20261219-static-core]  Close: criteria met, SOW deleted"},{"h":"3795aa2","d":"2026-12-19","s":"[SOW 20261219-static-core]  Site: show the core block, update adoption for v0.3"},{"h":"63c4bc9","d":"2026-12-19","s":"[SOW 20261219-static-core]  Spec v0.3: every README carries a versioned core block"},{"h":"658a79d","d":"2026-12-19","s":"[SOW 20261219-static-core]  Accept SOW: a statically linked core"},{"h":"8dfaf8b","d":"2026-12-05","s":"[SOW 20261205-sassy-home]  Close: criteria met, SOW deleted"},{"h":"0b2fc45","d":"2026-12-05","s":"[SOW 20261205-readable-sows]  Close: criteria met, SOW deleted"},{"h":"1900d51","d":"2026-12-05","s":"[SOW 20261205-sassy-home]  Build the site: generated from the spec, with live demos"},{"h":"917977b","d":"2026-12-05","s":"[SOW 20261205-readable-sows]  SOW linter and CLI, shared with the site"},{"h":"e5494f6","d":"2026-12-05","s":"[SOW 20261205-readable-sows]  Spec v0.2: a 20-second TL;DR and hard word limits"},{"h":"bb25e2f","d":"2026-12-05","s":"[SOW 20261205-sassy-home]  Land README and spec v0.1"},{"h":"67ca030","d":"2026-12-05","s":"[SOW 20261205-readable-sows]  Accept SOW: every SOW readable in 20 seconds"},{"h":"22a4585","d":"2026-12-05","s":"[SOW 20261205-sassy-home]  Accept SOW: Sassy gets a home"}]</script>
+<script type="application/json" id="history-data">[{"h":"8dc4d52","d":"2026-12-23","s":"[SOW 20261223-ai-review]  Close: criteria met, SOW deleted"},{"h":"bcb0438","d":"2026-12-23","s":"[SOW 20261223-ai-review]  Add the review command, its prompt and the optional job"},{"h":"abcd428","d":"2026-12-23","s":"[SOW 20261223-ai-review]  Propose optional AI review"},{"h":"638ca22","d":"2026-12-23","s":"[SOW 20261223-shared-workflow]  Close: criteria met, SOW deleted"},{"h":"f2a6d37","d":"2026-12-23","s":"[SOW 20261223-shared-workflow]  Add the shared workflow, its starter and CI here"},{"h":"d596fd2","d":"2026-12-23","s":"[SOW 20261223-shared-workflow]  Propose one workflow every project can call"},{"h":"1ad111c","d":"2026-12-23","s":"[SOW 20261223-commit-time-checks]  Close: criteria met, SOW deleted"},{"h":"b0e4798","d":"2026-12-23","s":"[SOW 20261223-commit-time-checks]  Check the README, comments and SOW deletions, and install git hooks"},{"h":"e23ac06","d":"2026-12-23","s":"[SOW 20261223-commit-time-checks]  Propose checks at commit time"},{"h":"4e1b5eb","d":"2026-12-19","s":"[SOW 20261219-publishing-steps]  Close: criteria met, SOW deleted"},{"h":"e28e1d3","d":"2026-12-19","s":"[SOW 20261219-publishing-steps]  README: the four steps to publish a version"},{"h":"5b65ca9","d":"2026-12-19","s":"[SOW 20261219-publishing-steps]  Accept SOW: document how to publish a version"},{"h":"3b5689c","d":"2026-12-19","s":"[SOW 20261219-static-core]  Close: criteria met, SOW deleted"},{"h":"3795aa2","d":"2026-12-19","s":"[SOW 20261219-static-core]  Site: show the core block, update adoption for v0.3"},{"h":"63c4bc9","d":"2026-12-19","s":"[SOW 20261219-static-core]  Spec v0.3: every README carries a versioned core block"},{"h":"658a79d","d":"2026-12-19","s":"[SOW 20261219-static-core]  Accept SOW: a statically linked core"},{"h":"8dfaf8b","d":"2026-12-05","s":"[SOW 20261205-sassy-home]  Close: criteria met, SOW deleted"},{"h":"0b2fc45","d":"2026-12-05","s":"[SOW 20261205-readable-sows]  Close: criteria met, SOW deleted"},{"h":"1900d51","d":"2026-12-05","s":"[SOW 20261205-sassy-home]  Build the site: generated from the spec, with live demos"},{"h":"917977b","d":"2026-12-05","s":"[SOW 20261205-readable-sows]  SOW linter and CLI, shared with the site"},{"h":"e5494f6","d":"2026-12-05","s":"[SOW 20261205-readable-sows]  Spec v0.2: a 20-second TL;DR and hard word limits"},{"h":"bb25e2f","d":"2026-12-05","s":"[SOW 20261205-sassy-home]  Land README and spec v0.1"},{"h":"67ca030","d":"2026-12-05","s":"[SOW 20261205-readable-sows]  Accept SOW: every SOW readable in 20 seconds"},{"h":"22a4585","d":"2026-12-05","s":"[SOW 20261205-sassy-home]  Accept SOW: Sassy gets a home"}]</script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
