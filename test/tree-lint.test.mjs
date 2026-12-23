@@ -65,8 +65,8 @@ test('commit messages', () => {
   const id = '20260101-x';
   const n = (msg, o = {}) => lintMessage(msg, { changed: [], deleted: [], resolves: (i) => i === id, ...o }).length;
   assert.equal(n('Fix a typo'), 0);
-  assert.equal(n(`[SOW ${id}]  Build it`), 0);
-  assert.equal(n(`[SOW ${id}] Build it`), 1);
+  for (const gap of ['', ' ', '  ', '   ']) assert.equal(n(`[SOW ${id}]${gap}Build it`), 0);
+  assert.equal(n(`[SOW ${id}]  `), 1);
   assert.equal(n('[SOW 20260101-other]  Build it'), 1);
   assert.equal(n('Rewrite', { changed: ['README.md'] }), 1);
   const gone = { deleted: [`wip/${id}.md`] };

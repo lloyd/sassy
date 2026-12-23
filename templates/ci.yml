@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   sassy:
-    uses: lloyd/sassy/.github/workflows/sassy.yml@v0.3.2
+    uses: lloyd/sassy/.github/workflows/sassy.yml@v0.3.3
     # with:
     #   allow: path/to/prose/ another/
     #   model: gemini-4-carbon # turns on AI review, as does any model with its key below
