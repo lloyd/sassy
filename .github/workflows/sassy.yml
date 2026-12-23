@@ -34,22 +34,19 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: project
           fetch-depth: 0
           # The branch itself: GitHub's merge commit would add a title nobody wrote.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: sassy
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
       - working-directory: project
         env:
           ALLOW: ${{ inputs.allow }}
@@ -77,23 +74,19 @@ jobs:
           if [ -n "$SASSY_LLM_KEY$URL" ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"
           else echo "::notice::No AI review: this run has no llm-key. Pull requests from forks never get one."; fi
       - if: steps.key.outputs.ready
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: project
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - if: steps.key.outputs.ready
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: sassy
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
           persist-credentials: false
-      - if: steps.key.outputs.ready
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
       - id: ask
         if: steps.key.outputs.ready
         working-directory: project
