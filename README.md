@@ -24,6 +24,7 @@ Sassy is a spec process with two kinds of file: one README that states what is t
 2. **The spec is the product.** `spec/sassy.md` is the single source of the method. *Why:* one source cannot drift from itself.
 3. **No documentation.** The only hand-maintained prose is this README, `wip/`, and the product files in `spec/`, `templates/` and `prompts/`. `CLAUDE.md` and `AGENTS.md` say one thing: read the README. *Why:* every extra prose file is a place for drift to hide.
 4. **Every commit leaves this README true.** *Why:* it is what agents read first.
+5. **Every change lands through a pull request, and the agent that opens it sees it through.** GitHub refuses direct pushes to `main`. The agent fixes failing checks, answers each review finding with a fix or a reason, then merges with a merge commit, never bypassing a check. It needs Lloyd's yes first for a new SOW or a change to Purpose or the rules, given in its session or by Lloyd on the pull request, and says there where it got it. Anything else merges once checks pass. *Why:* people decide what changes, and agents do the rest.
 
 ## How it works
 
