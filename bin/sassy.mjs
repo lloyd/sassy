@@ -1,16 +1,24 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { lintSow, validId } from '../lib/sow-lint.mjs';
+import { fileURLToPath } from 'node:url';
+import { lintSow } from '../lib/sow-lint.mjs';
+import { deadPaths, isPointer, lintComments, lintMessage, lintReadme } from '../lib/tree-lint.mjs';
 
 const USAGE = `sassy: checks for the Simple Anti-drift Spec SYstem
 
   sassy lint [files...]          SOW shape and word limits (R9, R10). Default: wip/*.md
-  sassy commits <range>          [SOW <id>] titles present, well-formed and resolving (R2, R6)
+  sassy readme                   README sections, core block, owner and the paths it names (R1, R11)
+  sassy comments [--allow <p>]   no TODOs or SOW refs in comments
+  sassy commits <range>          [SOW <id>] titles, and why a SOW was deleted (R2, R6, R7)
+  sassy message <file>           the same, for the commit being made
   sassy docs [--allow <path>]... no hand-written prose outside README.md and wip/
   sassy stale [--days 30]        SOWs that have sat in wip/ too long
-  sassy check [--base <ref>]     lint + docs + stale, plus commits since <ref>
+  sassy check [--base <ref>]     all of the above but message, plus commits since <ref>
+                                 (--no-stale leaves stale out)
+  sassy hook [--run <cmd>]...    install git hooks: check and message on every commit, then each
+                                 <cmd>. Takes check's --allow too.
 
 Exit status is non-zero if any check fails.`;
 
@@ -45,48 +53,131 @@ function lint(files) {
   return ok;
 }
 
-const TITLE_RE = /^\[SOW ([^\]]+)\]/;
+const root = fileURLToPath(new URL('..', import.meta.url));
+
+function readme() {
+  const src = existsSync('README.md') ? readFileSync('README.md', 'utf8') : '';
+  const checks = lintReadme(src, readFileSync(join(root, 'templates/README.md'), 'utf8'));
+  const ignored = (p) => { try { git('check-ignore', '-q', p); return true; } catch { return false; } };
+  const dead = deadPaths(src, tracked(), ignored);
+  checks.push({ label: 'Every path the README names exists', ok: !dead.length, detail: dead.join(', ') });
+  for (const ch of checks) {
+    if (!ch.ok) console.log(`${red('✗')} ${ch.label}${ch.detail ? dim(`  (${ch.detail})`) : ''}`);
+  }
+  const ok = checks.every((ch) => ch.ok);
+  if (ok) console.log(`${green('✓')} README shape and core block`);
+  return ok;
+}
+
+function comments(allow) {
+  let ok = true;
+  for (const f of tracked()) {
+    if (PROSE.test(f) || allowed(f, allow) || !existsSync(f)) continue;
+    const src = readFileSync(f, 'utf8');
+    if (src.includes('\0')) continue;
+    for (const p of lintComments(src)) {
+      ok = false;
+      console.log(`${red('✗')} ${f}:${p.line} ${p.text} ${dim(`(${p.why})`)}`);
+    }
+  }
+  if (ok) console.log(`${green('✓')} no TODOs or SOW refs in comments`);
+  return ok;
+}
+
+const has = (ref) => { try { git('cat-file', '-e', ref); return true; } catch { return false; } };
+const lines = (s) => s.split('\n').filter(Boolean);
 
 function commits(range) {
   if (!range) throw new Error('commits needs a range, e.g. origin/main..HEAD');
-  const shas = git('rev-list', '--reverse', range).split('\n').filter(Boolean);
   let ok = true;
-  for (const sha of shas) {
-    const title = git('log', '-1', '--format=%s', sha);
-    const changed = git('diff-tree', '--no-commit-id', '--name-only', '-r', '--root', sha).split('\n');
-    const problems = [];
-    const m = TITLE_RE.exec(title);
-    if (m) {
-      const id = m[1];
-      if (!validId(id)) problems.push(`"${id}" is not a YYYYMMDD-slug ID`);
-      if (!/^\[SOW [^\]]+\]  \S/.test(title)) problems.push('title needs exactly two spaces after [SOW <id>]');
-      const path = `wip/${id}.md`;
-      const at = (ref) => { try { git('cat-file', '-e', `${ref}:${path}`); return true; } catch { return false; } };
+  for (const sha of lines(git('rev-list', '--reverse', '--no-merges', range))) {
+    const message = git('log', '-1', '--format=%B', sha);
+    const diff = (...a) => lines(git('diff-tree', '--no-commit-id', '--name-only', '--no-renames', '-r', '--root', ...a, sha));
+    const problems = lintMessage(message, {
+      changed: diff(),
+      deleted: diff('--diff-filter=D'),
       // A closing commit deletes the SOW, so it resolves against the parent too.
-      if (!at(sha) && !at(`${sha}^`)) problems.push(`${path} is not in wip/ at this commit`);
-    } else if (changed.includes('README.md')) {
-      problems.push('changes README.md without a [SOW <id>] title');
-    }
+      resolves: (id) => has(`${sha}:wip/${id}.md`) || has(`${sha}^:wip/${id}.md`),
+    });
     ok &&= problems.length === 0;
-    console.log(`${problems.length ? red('✗') : green('✓')} ${dim(sha.slice(0, 7))} ${title}`);
+    console.log(`${problems.length ? red('✗') : green('✓')} ${dim(sha.slice(0, 7))} ${message.split('\n')[0]}`);
     for (const p of problems) console.log(`    ${red(p)}`);
   }
   return ok;
 }
 
+function message(file) {
+  if (!file) throw new Error('message needs the file git passes to commit-msg');
+  const text = readFileSync(file, 'utf8').split('\n').filter((l) => !l.startsWith('#')).join('\n').trimStart();
+  // A merge has no work of its own, and a fixup's title goes when it is squashed.
+  if (has('MERGE_HEAD') || /^(fixup|squash|amend)! /.test(text)) return true;
+  const base = has('HEAD') ? 'HEAD' : git('hash-object', '-t', 'tree', '/dev/null');
+  const diff = (...a) => lines(git('diff', '--cached', '--name-only', '--no-renames', ...a, base));
+  const problems = lintMessage(text, {
+    changed: diff(),
+    deleted: diff('--diff-filter=D'),
+    resolves: (id) => has(`:wip/${id}.md`) || has(`HEAD:wip/${id}.md`),
+  });
+  for (const p of problems) console.log(`${red('✗')} ${p}`);
+  return problems.length === 0;
+}
+
+const MARK = '# Installed by sassy hook';
+const sh = (s) => `'${s.replace(/'/g, "'\\''")}'`;
+
+function hook(allow, runs) {
+  let path = '';
+  try { path = git('config', 'core.hooksPath'); } catch { /* unset */ }
+  if (path) throw new Error(`core.hooksPath is ${path}: call sassy check and sassy message from the hooks there`);
+  const common = git('rev-parse', '--path-format=absolute', '--git-common-dir');
+  const hooks = join(common, 'hooks');
+  const files = ['pre-commit', 'commit-msg'].map((n) => join(hooks, n));
+  for (const f of files) {
+    if (existsSync(f) && !readFileSync(f, 'utf8').includes(MARK)) throw new Error(`${f} is someone else's hook: move it first`);
+  }
+  // A copy, so a commit needs no network and runs the version that was installed.
+  const home = join(common, 'sassy');
+  rmSync(home, { recursive: true, force: true });
+  mkdirSync(hooks, { recursive: true });
+  for (const p of ['bin', 'lib', 'templates', 'package.json']) cpSync(join(root, p), join(home, p), { recursive: true });
+  const bin = sh(join(home, 'bin/sassy.mjs'));
+  const flags = allow.map((a) => ` --allow ${sh(a)}`).join('');
+  // The commit is what's staged, so the checks read a checkout of the index.
+  writeFileSync(files[0], `#!/bin/sh
+${MARK}; run it again to update.
+dir=$(git rev-parse --absolute-git-dir) || exit 1
+index=$(git rev-parse --path-format=absolute --git-path index) || exit 1
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+git checkout-index -a --prefix="$tmp/" || exit 1
+(cd "$tmp" && GIT_DIR="$dir" GIT_WORK_TREE="$tmp" GIT_INDEX_FILE="$index" node ${bin} check --no-stale${flags}) || exit 1
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
+${runs.map((r) => `sh -c ${sh(r)} || { echo ${sh(`sassy hook: failed: ${r}`)} >&2; exit 1; }\n`).join('')}`);
+  writeFileSync(files[1], `#!/bin/sh
+${MARK}; run it again to update.
+exec node ${bin} message "$1"
+`);
+  for (const f of files) chmodSync(f, 0o755);
+  console.log(`${green('✓')} installed pre-commit and commit-msg in ${hooks}`);
+  return true;
+}
+
 const PROSE = /\.(md|markdown|mdx|txt|rst|adoc|org)$/i;
 const ALWAYS = ['README.md', 'CLAUDE.md', 'AGENTS.md'];
 
+const tracked = () => git('ls-files').split('\n').filter(Boolean);
+const allowed = (f, allow) => allow.some((a) => f === a || f.startsWith(a.endsWith('/') ? a : a + '/'));
+
 function docs(allow) {
-  const tracked = git('ls-files').split('\n').filter(Boolean);
-  const stray = tracked.filter((f) =>
+  const files = tracked();
+  const stray = files.filter((f) =>
     PROSE.test(f) &&
     !/^(LICENSE|COPYING|NOTICE)/i.test(f.split('/').pop()) &&
     !ALWAYS.includes(f) &&
     !/^wip\/[^/]+\.md$/.test(f) &&
-    !allow.some((a) => f === a || f.startsWith(a.endsWith('/') ? a : a + '/')));
+    !allowed(f, allow));
   for (const f of ['CLAUDE.md', 'AGENTS.md']) {
-    if (tracked.includes(f) && readFileSync(f, 'utf8').length > 400) stray.push(`${f} (should only say: read the README)`);
+    if (files.includes(f) && !isPointer(readFileSync(f, 'utf8'))) stray.push(`${f} (should only say: read the README)`);
   }
   if (!stray.length) console.log(`${green('✓')} no stray docs`);
   for (const f of stray) console.log(`${red('✗')} stray prose: ${f}`);
@@ -118,14 +209,21 @@ let ok;
 try {
   switch (cmd) {
     case 'lint': ok = lint(files); break;
+    case 'readme': ok = readme(); break;
+    case 'comments': ok = comments(opt(args, '--allow', [])); break;
     case 'commits': ok = commits(files[0]); break;
+    case 'message': ok = message(files[0]); break;
+    case 'hook': ok = hook(opt(args, '--allow', []), opt(args, '--run', [])); break;
     case 'docs': ok = docs(opt(args, '--allow', [])); break;
     case 'stale': ok = stale(Number(opt(args, '--days', [30])[0])); break;
     case 'check': {
       const base = opt(args, '--base', [null])[0];
+      const allow = opt(args, '--allow', []);
       ok = lint([]);
-      ok = docs(opt(args, '--allow', [])) && ok;
-      ok = stale(Number(opt(args, '--days', [30])[0])) && ok;
+      ok = readme() && ok;
+      ok = docs(allow) && ok;
+      ok = comments(allow) && ok;
+      if (!args.includes('--no-stale')) ok = stale(Number(opt(args, '--days', [30])[0])) && ok;
       if (base) ok = commits(`${base}..HEAD`) && ok;
       break;
     }
