@@ -32,7 +32,8 @@ README.md        this file
 spec/sassy.md    the spec, v0.3
 templates/       starter README.md and sow.md for adopters
 lib/sow-lint.mjs the SOW linter; no dependencies, runs in Node and the browser
-bin/sassy.mjs    CLI: lint, commits, docs, stale, check
+lib/tree-lint.mjs checks on the README, comments and commit messages
+bin/sassy.mjs    CLI: lint, readme, docs, comments, commits, message, stale, check, hook
 test/            node --test
 site/            the GitHub Pages site: template, styles, interactive demos, build and publish
 wip/             SOWs in flight (empty = nothing in flight)
@@ -41,7 +42,8 @@ wip/             SOWs in flight (empty = nothing in flight)
 - **Spec v0.3.** Every README carries the versioned core block verbatim; a project overrides a core rule by deleting it and writing its own under Local rules (spec section 9, R11). A SOW opens with a TL;DR (Goal, Context, In, Out) of 100 words at most, and the whole SOW is 600 words at most (section 4, R9, R10).
 - **Versions.** Each spec version is a git tag `v<version>` with a GitHub release, and the tag holds that version's exact core block (spec section 9).
 
-- **Checks.** `npx sassy lint` checks every SOW in `wip/` against R9 and R10. `npx sassy commits <range>` checks `[SOW <id>]` titles (R2, R6). `npx sassy docs` finds stray prose. `npm run check` runs all of them on this repo. Other projects run it with `npx github:lloyd/sassy check`.
+- **Checks.** `npx sassy lint` checks every SOW in `wip/` against R9 and R10. `npx sassy readme` checks the README's sections, its core block word for word, that Local rules name an owner, and that every path it names under a tracked folder exists (R1, R11). `npx sassy commits <range>` checks `[SOW <id>]` titles, and that a commit deleting a SOW says it is done or why it was abandoned (R2, R6, R7). `npx sassy docs` finds stray prose. `npx sassy comments` finds TODOs and SOW refs in comments. `npm run check` runs all of them on this repo. Other projects run it with `npx github:lloyd/sassy check`.
+- **Git hooks.** `npx github:lloyd/sassy hook` installs `pre-commit` and `commit-msg` hooks that run these checks on what is staged, all but stale SOWs. `--run '<command>'` adds a project's own, such as its formatter, and `--allow` works as in `check`. They use a copy of Sassy in the git directory, so they work offline; run it again to update. Each clone installs its own, so CI runs `check` too.
 - **Site.** `npm run build` renders `spec/sassy.md` into `dist/`, alongside the raw spec, templates and `llms.txt`. The page's demos (drift animation, file tree, lifecycle, 20-second challenge, live linter) are code in `site/app.js`, and the linter is `lib/sow-lint.mjs` itself. `npm run publish` commits `dist/` to the `gh-pages` branch, served at https://lloyd.github.io/sassy/. Nothing in `dist/` is edited by hand.
 - **Publishing a version.** A version is published only when all four steps are done, in this order:
   1. Land it on `main` and push, with the version updated in `spec/sassy.md`, `package.json`, this README and `templates/README.md`. `npm run check` and `npm test` pass.

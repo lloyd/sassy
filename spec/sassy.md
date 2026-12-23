@@ -137,16 +137,20 @@ git log -F --grep "[SOW 20261108-lora-improvements]"
 
 ## 7. Enforcement
 
-CI enforces the mechanical rules. Review always reads the README, plus the SOW when one applies.
+Git hooks and CI enforce the mechanical rules: the hooks before a commit exists, CI in case a clone has none. Review always reads the README, plus the SOW when one applies.
 
 | Check | Run by | Fails when |
 |---|---|---|
-| **SOW ref present** | CI | A commit changes the README and its title has no `[SOW <id>]` prefix (R2, R6) |
-| **SOW ref resolves** | CI | `[SOW <id>]` names a file not in `wip/` at that commit, or in the same stack |
-| **No stray docs** | CI | Hand-written prose files appear outside the README and `wip/` |
-| **SOW shape** | CI | A SOW in `wip/` lacks the TL;DR parts or the Decisions, Done when and Plan sections, or has open questions (R9) |
-| **SOW length** | CI | A SOW breaks a limit in Table 1 (R10) |
-| **Core block intact** | Review | The core block differs from its stamped release by more than whole deleted rules (R11) |
+| **SOW ref present** | Hook, CI | A commit changes the README and its title has no `[SOW <id>]` prefix (R2, R6) |
+| **SOW ref resolves** | Hook, CI | `[SOW <id>]` names a file not in `wip/` at that commit, or in the same stack |
+| **No stray docs** | Hook, CI | Hand-written prose files appear outside the README and `wip/` |
+| **SOW shape** | Hook, CI | A SOW in `wip/` lacks the TL;DR parts or the Decisions, Done when and Plan sections, or has open questions (R9) |
+| **SOW length** | Hook, CI | A SOW breaks a limit in Table 1 (R10) |
+| **SOW deletion explained** | Hook, CI | A commit deletes a SOW without its ID in the title, or without saying it is done or why it was abandoned (R7) |
+| **README shape** | Hook, CI | A section is missing or out of order, or Local rules name no owner (R1) |
+| **Core block intact** | Hook, CI | The core block differs from its stamped release by more than whole deleted rules (R11) |
+| **README paths** | Hook, CI | The README names a path under a tracked folder that doesn't exist |
+| **Banned comments** | Hook, CI | A comment holds a TODO or a SOW ref |
 | **SOW draft** | Review | It breaks a Rule or changes Purpose without being flagged as an amendment |
 | **Build commit** | Review | It departs from the SOW, breaks a Rule, or leaves How it works untrue |
 | **Close-out** | Review | The success criteria are not shown to be met |
