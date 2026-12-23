@@ -4,6 +4,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rm
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lintSow } from '../lib/sow-lint.mjs';
+import { ask, believe, material, render } from '../lib/review.mjs';
 import { deadPaths, isPointer, lintComments, lintMessage, lintReadme } from '../lib/tree-lint.mjs';
 
 const USAGE = `sassy: checks for the Simple Anti-drift Spec SYstem
@@ -19,6 +20,10 @@ const USAGE = `sassy: checks for the Simple Anti-drift Spec SYstem
                                  (--no-stale leaves stale out)
   sassy hook [--run <cmd>]...    install git hooks: check and message on every commit, then each
                                  <cmd>. Takes check's --allow too.
+  sassy review --base <ref>      ask a model what the checks above can't judge. Needs --model, and
+                                 the key in SASSY_LLM_KEY. --url and --api (anthropic or openai)
+                                 reach a gateway or local server; --blocks fails on findings
+  sassy prompt --base <ref>      print that review's whole prompt, to pipe to any model
 
 Exit status is non-zero if any check fails.`;
 
@@ -26,7 +31,7 @@ const color = process.stdout.isTTY && !process.env.NO_COLOR;
 const c = (code) => (s) => (color ? `\x1b[${code}m${s}\x1b[0m` : s);
 const red = c(31), green = c(32), dim = c(2), bold = c(1);
 
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
 function wipFiles() {
   if (!existsSync('wip')) return [];
@@ -122,6 +127,39 @@ function message(file) {
   return problems.length === 0;
 }
 
+function reviewInput(base) {
+  if (!base) throw new Error('needs --base <ref>, e.g. --base origin/main');
+  const from = git('merge-base', base, 'HEAD');
+  const range = `${from}..HEAD`;
+  // Everything is read from git, never the disk: a change could add a symlink to a file outside the repo.
+  const show = (ref) => { try { return git('show', ref); } catch { return null; } };
+  const messages = git('log', '--reverse', '--no-merges', '--format=%B%n--', range);
+  const touched = lines(git('diff', '--name-only', '--no-renames', range, '--', 'wip/'));
+  const named = [...messages.matchAll(/\[SOW ([\w-]+)\]/g)].map((m) => `wip/${m[1]}.md`);
+  const sows = [...new Set([...named, ...touched])].filter((p) => p.endsWith('.md')).map((path) => {
+    const now = show(`HEAD:${path}`);
+    // A SOW added and deleted in one branch is in neither end, so take its last version.
+    const last = now === null ? git('log', '-1', '--diff-filter=AM', '--format=%H', 'HEAD', '--', path) : '';
+    return { path, deleted: now === null, text: now ?? (last && show(`${last}:${path}`)) };
+  }).filter((s) => s.text);
+  const diff = git('diff', '-U12', '--no-renames', '--no-ext-diff', '--no-textconv', range, '--', '.', ':!wip/', ':!*.lock', ':!*lock.json');
+  return material({ readme: show('HEAD:README.md') ?? '', sows, messages, diff });
+}
+
+const instructions = () => readFileSync(join(root, 'prompts/review.md'), 'utf8');
+
+async function review(args) {
+  const one = (name) => opt(args, name, [''])[0];
+  const model = one('--model');
+  if (!model) throw new Error('review needs --model');
+  const user = reviewInput(one('--base'));
+  const text = await ask({ model, key: process.env.SASSY_LLM_KEY, system: instructions(), user, url: one('--url'), api: one('--api') });
+  const result = believe(text, user);
+  const blocks = args.includes('--blocks');
+  console.log(render(result, { model, blocks }));
+  return !blocks || result.kept.length === 0;
+}
+
 const MARK = '# Installed by sassy hook';
 const sh = (s) => `'${s.replace(/'/g, "'\\''")}'`;
 
@@ -139,7 +177,7 @@ function hook(allow, runs) {
   const home = join(common, 'sassy');
   rmSync(home, { recursive: true, force: true });
   mkdirSync(hooks, { recursive: true });
-  for (const p of ['bin', 'lib', 'templates', 'package.json']) cpSync(join(root, p), join(home, p), { recursive: true });
+  for (const p of ['bin', 'lib', 'prompts', 'templates', 'package.json']) cpSync(join(root, p), join(home, p), { recursive: true });
   const bin = sh(join(home, 'bin/sassy.mjs'));
   const flags = allow.map((a) => ` --allow ${sh(a)}`).join('');
   // The commit is what's staged, so the checks read a checkout of the index.
@@ -213,6 +251,8 @@ try {
     case 'comments': ok = comments(opt(args, '--allow', [])); break;
     case 'commits': ok = commits(files[0]); break;
     case 'message': ok = message(files[0]); break;
+    case 'review': ok = await review(args); break;
+    case 'prompt': console.log(`${instructions()}\n${reviewInput(opt(args, '--base', [''])[0])}`); ok = true; break;
     case 'hook': ok = hook(opt(args, '--allow', []), opt(args, '--run', [])); break;
     case 'docs': ok = docs(opt(args, '--allow', [])); break;
     case 'stale': ok = stale(Number(opt(args, '--days', [30])[0])); break;
@@ -235,4 +275,5 @@ try {
   console.error(red(e.message));
   ok = false;
 }
-process.exit(ok ? 0 : 1);
+// Not process.exit, which drops output still waiting on a pipe.
+process.exitCode = ok ? 0 : 1;

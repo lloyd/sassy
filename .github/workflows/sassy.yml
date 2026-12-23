@@ -7,6 +7,26 @@ on:
         description: Paths that may hold prose besides the README and wip/, separated by spaces
         type: string
         default: ''
+      model:
+        description: A model to review pull requests with. Empty means no AI review
+        type: string
+        default: ''
+      url:
+        description: Base URL of a gateway or other API that serves the model
+        type: string
+        default: ''
+      api:
+        description: The API's format, anthropic or openai. Known from the model's name, or openai with a url
+        type: string
+        default: ''
+      review-blocks:
+        description: Fail when the AI review finds something
+        type: boolean
+        default: false
+    secrets:
+      llm-key:
+        description: The key for the model's API
+        required: false
 
 jobs:
   check:
@@ -41,3 +61,71 @@ jobs:
           # A new branch or a force push has no usable base, so only the tree is checked.
           if git merge-base "$BASE" HEAD >/dev/null 2>&1; then args+=(--base "$BASE"); fi
           node ../sassy/bin/sassy.mjs check "${args[@]}"
+
+  # Off unless the caller names a model. It asks for no permissions of its own,
+  # because a caller that grants fewer would fail even with this job skipped.
+  review:
+    if: inputs.model != '' && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      SASSY_LLM_KEY: ${{ secrets.llm-key }}
+    steps:
+      - id: key
+        env:
+          URL: ${{ inputs.url }}
+        run: |
+          if [ -n "$SASSY_LLM_KEY$URL" ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"
+          else echo "::notice::No AI review: this run has no llm-key. Pull requests from forks never get one."; fi
+      - if: steps.key.outputs.ready
+        uses: actions/checkout@v4
+        with:
+          path: project
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - if: steps.key.outputs.ready
+        uses: actions/checkout@v4
+        with:
+          path: sassy
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+      - if: steps.key.outputs.ready
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: ask
+        if: steps.key.outputs.ready
+        working-directory: project
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          MODEL: ${{ inputs.model }}
+          URL: ${{ inputs.url }}
+          API: ${{ inputs.api }}
+          BLOCKS: ${{ inputs.review-blocks }}
+        run: |
+          args=(--base "$BASE" --model "$MODEL" --url "$URL" --api "$API")
+          if [ "$BLOCKS" = true ]; then args+=(--blocks); fi
+          status=0
+          node ../sassy/bin/sassy.mjs review "${args[@]}" > "$RUNNER_TEMP/review.md" || status=$?
+          cat "$RUNNER_TEMP/review.md" >> "$GITHUB_STEP_SUMMARY"
+          if [ ! -s "$RUNNER_TEMP/review.md" ]; then
+            echo "::warning::The AI review did not run: see this step's log."
+            if [ "$BLOCKS" != true ]; then status=0; fi
+          fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+      - if: steps.ask.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          STATUS: ${{ steps.ask.outputs.status }}
+        run: |
+          file="$RUNNER_TEMP/review.md"
+          if [ -s "$file" ]; then
+            old=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[] | select(.user.type == "Bot" and (.body | startswith("<!-- sassy-review -->"))) | .id' | head -1) || true
+            if [ -n "$old" ]; then gh api -X PATCH "repos/$REPO/issues/comments/$old" -F body=@"$file" --silent || posted=no
+            else gh api "repos/$REPO/issues/$PR/comments" -F body=@"$file" --silent || posted=no; fi
+            if [ "${posted:-}" = no ]; then echo "::warning::Could not comment: the caller must grant pull-requests: write. The review is in the job summary."; fi
+          fi
+          exit "$STATUS"

@@ -6,12 +6,16 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
 
 jobs:
   sassy:
     uses: ./.github/workflows/sassy.yml
     with:
-      allow: spec/ templates/
+      allow: spec/ templates/ prompts/
+      model: gemini-4-carbon
+    secrets:
+      llm-key: ${{ secrets.SASSY_LLM_KEY }}
 
   test:
     runs-on: ubuntu-latest
