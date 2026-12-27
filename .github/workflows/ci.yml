@@ -6,16 +6,18 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
   sassy:
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write # lets Google Cloud know this job, so the review needs no key
     uses: ./.github/workflows/sassy.yml
     with:
       allow: spec/ templates/ prompts/
       model: gemini-4-carbon
-    secrets:
-      llm-key: ${{ secrets.SASSY_LLM_KEY }}
+      google-cloud: projects/75747410698/locations/global/workloadIdentityPools/github/providers/sassy
 
   test:
     runs-on: ubuntu-latest
