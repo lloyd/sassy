@@ -41,6 +41,32 @@ jobs:
           # The branch itself: GitHub's merge commit would add a title nobody wrote.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+          # Files with no words in them are never read, and can be most of a project.
+          # This also leaves out the contents of older versions.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !*.png
+            !*.jpg
+            !*.jpeg
+            !*.gif
+            !*.webp
+            !*.heic
+            !*.pdf
+            !*.mp3
+            !*.wav
+            !*.ogg
+            !*.m4a
+            !*.mp4
+            !*.mov
+            !*.webm
+            !*.ttf
+            !*.otf
+            !*.woff
+            !*.woff2
+            !*.zip
+            !*.gz
+            !*.wasm
       - uses: actions/checkout@v7
         with:
           path: sassy
@@ -80,6 +106,9 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+          # The review reads git and never the disk, so it needs only the history.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /README.md
       - if: steps.key.outputs.ready
         uses: actions/checkout@v7
         with:
@@ -87,6 +116,17 @@ jobs:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
           persist-credentials: false
+      # Building the prompt once fetches the versions of files it needs. Only this
+      # step holds the token, so the one that talks to the model never does.
+      - if: steps.key.outputs.ready
+        working-directory: project
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          TOKEN: ${{ github.token }}
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: credential.helper
+          GIT_CONFIG_VALUE_0: '!f() { echo username=x-access-token; echo "password=$TOKEN"; }; f'
+        run: node ../sassy/bin/sassy.mjs prompt --base "$BASE" > /dev/null
       - id: ask
         if: steps.key.outputs.ready
         working-directory: project

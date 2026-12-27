@@ -89,7 +89,8 @@ function comments(allow) {
   return ok;
 }
 
-const has = (ref) => { try { git('cat-file', '-e', ref); return true; } catch { return false; } };
+// Not cat-file, which wants the file itself: CI's checkout has the history without old contents.
+const has = (ref) => { try { git('rev-parse', '--verify', '--quiet', ref); return true; } catch { return false; } };
 const lines = (s) => s.split('\n').filter(Boolean);
 
 function commits(range) {
