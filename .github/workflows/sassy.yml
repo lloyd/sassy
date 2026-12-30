@@ -38,7 +38,7 @@ on:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     permissions:
       contents: read
     steps:
@@ -102,7 +102,7 @@ jobs:
     concurrency:
       group: sassy-review-${{ github.event.pull_request.number }}
       cancel-in-progress: true
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     env:
       SASSY_LLM_KEY: ${{ secrets.llm-key }}
     steps:
