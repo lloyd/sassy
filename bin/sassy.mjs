@@ -4,7 +4,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rm
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lintSow } from '../lib/sow-lint.mjs';
-import { ask, believe, material, onGoogleCloud, render } from '../lib/review.mjs';
+import { ask, material, needsCare, onGoogleCloud, render, review as read } from '../lib/review.mjs';
 import { deadPaths, isPointer, lintComments, lintMessage, lintReadme } from '../lib/tree-lint.mjs';
 
 const USAGE = `sassy: checks for the Simple Anti-drift Spec SYstem
@@ -23,7 +23,10 @@ const USAGE = `sassy: checks for the Simple Anti-drift Spec SYstem
   sassy review --base <ref>      ask a model what the checks above can't judge. Needs --model, and
                                  the key in SASSY_LLM_KEY. --url and --api (anthropic or openai)
                                  reach a gateway or local server; --google-cloud <provider> needs
-                                 no key in GitHub Actions; --blocks fails on findings
+                                 no key in GitHub Actions; --blocks fails on findings.
+                                 --first-model <cheaper one> reads first and hands up to --model
+                                 what it isn't sure of; --careful <path>, where * is anything,
+                                 always goes to --model
   sassy prompt --base <ref>      print that review's whole prompt, to pipe to any model
 
 Exit status is non-zero if any check fails.`;
@@ -145,23 +148,31 @@ function reviewInput(base) {
     return { path, deleted: now === null, text: now ?? (last && show(`${last}:${path}`)) };
   }).filter((s) => s.text);
   // A deleted file is named, without the lines that went with it.
+  const paths = lines(git('diff', '--name-only', '--no-renames', range));
+  const was = show(`${from}:README.md`) ?? '';
+  const is = show('HEAD:README.md') ?? '';
   const diff = git('diff', '-U12', '--no-renames', '--irreversible-delete', '--no-ext-diff', '--no-textconv', range, '--', '.', ':!wip/', ':!*.lock', ':!*lock.json');
-  return material({ readme: show('HEAD:README.md') ?? '', sows, messages, diff });
+  return { user: material({ readme: is, sows, messages, diff }), paths, was, is };
 }
 
 const instructions = () => readFileSync(join(root, 'prompts/review.md'), 'utf8');
+const firstInstructions = () => `${instructions()}\n${readFileSync(join(root, 'prompts/first.md'), 'utf8')}`;
 
 async function review(args) {
   const one = (name) => opt(args, name, [''])[0];
   const model = one('--model');
   if (!model) throw new Error('review needs --model');
-  const user = reviewInput(one('--base'));
+  const input = reviewInput(one('--base'));
   const cloud = one('--google-cloud');
-  const to = cloud ? await onGoogleCloud(cloud, model) : { model, key: process.env.SASSY_LLM_KEY, url: one('--url'), api: one('--api') };
-  const text = await ask({ ...to, system: instructions(), user });
-  const result = believe(text, user);
+  const say = async (name, system) => {
+    const to = cloud ? await onGoogleCloud(cloud, name) : { model: name, key: process.env.SASSY_LLM_KEY, url: one('--url'), api: one('--api') };
+    return ask({ ...to, system, user: input.user });
+  };
+  const first = one('--first-model');
+  const why = first ? needsCare({ ...input, careful: opt(args, '--careful', []) }) : '';
+  const result = await read({ model, first, why, system: instructions(), firstSystem: firstInstructions(), user: input.user, say });
   const blocks = args.includes('--blocks');
-  console.log(render(result, { model, blocks, commit: git('rev-parse', '--short', 'HEAD') }));
+  console.log(render(result, { ...result, blocks, commit: git('rev-parse', '--short', 'HEAD') }));
   return !blocks || result.kept.length === 0;
 }
 
@@ -257,7 +268,7 @@ try {
     case 'commits': ok = commits(files[0]); break;
     case 'message': ok = message(files[0]); break;
     case 'review': ok = await review(args); break;
-    case 'prompt': console.log(`${instructions()}\n${reviewInput(opt(args, '--base', [''])[0])}`); ok = true; break;
+    case 'prompt': console.log(`${instructions()}\n${reviewInput(opt(args, '--base', [''])[0]).user}`); ok = true; break;
     case 'hook': ok = hook(opt(args, '--allow', []), opt(args, '--run', [])); break;
     case 'docs': ok = docs(opt(args, '--allow', [])); break;
     case 'stale': ok = stale(Number(opt(args, '--days', [30])[0])); break;

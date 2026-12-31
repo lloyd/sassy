@@ -11,6 +11,14 @@ on:
         description: A model to review pull requests with. Empty means no AI review
         type: string
         default: ''
+      first-model:
+        description: A cheaper model that reads every change first and hands up to the other what it isn't sure of
+        type: string
+        default: ''
+      careful:
+        description: Paths whose changes always go to the stronger model, separated by spaces. A * stands for anything
+        type: string
+        default: ''
       url:
         description: Base URL of a gateway or other API that serves the model
         type: string
@@ -148,12 +156,17 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
           MODEL: ${{ inputs.model }}
+          FIRST: ${{ inputs.first-model }}
+          CAREFUL: ${{ inputs.careful }}
           URL: ${{ inputs.url }}
           API: ${{ inputs.api }}
           CLOUD: ${{ inputs.google-cloud }}
           BLOCKS: ${{ inputs.review-blocks }}
         run: |
+          set -f
           args=(--base "$BASE" --model "$MODEL" --url "$URL" --api "$API" --google-cloud "$CLOUD")
+          if [ -n "$FIRST" ]; then args+=(--first-model "$FIRST"); fi
+          for path in $CAREFUL; do args+=(--careful "$path"); done
           if [ "$BLOCKS" = true ]; then args+=(--blocks); fi
           status=0
           node ../sassy/bin/sassy.mjs review "${args[@]}" > "$RUNNER_TEMP/review.md" 2> "$RUNNER_TEMP/said" || status=$?

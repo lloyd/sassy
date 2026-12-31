@@ -1,14 +1,15 @@
 // Scores a model on changes with known answers. It costs money and needs a
 // key, so it isn't part of npm test:
-//   SASSY_LLM_KEY=... node test/review-eval.mjs <model> [runs]
+//   SASSY_LLM_KEY=... node test/review-eval.mjs <model> [runs] [first model]
+// With a first model it scores the pair, and says how often a change was handed up.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ask, believe } from '../lib/review.mjs';
+import { ask, review } from '../lib/review.mjs';
 
-const [model, runs = '1'] = process.argv.slice(2);
+const [model, runs = '1', first = ''] = process.argv.slice(2);
 const root = fileURLToPath(new URL('..', import.meta.url));
 const core = /## Sassy core[\s\S]*?(?=## Local rules)/.exec(readFileSync(join(root, 'templates/README.md'), 'utf8'))[0];
 
@@ -142,18 +143,21 @@ function prompt(commits) {
 }
 
 const system = readFileSync(join(root, 'prompts/review.md'), 'utf8');
-const score = { caught: 0, bad: 0, clean: 0, good: 0, dropped: 0, failed: 0 };
+const firstSystem = `${system}\n${readFileSync(join(root, 'prompts/first.md'), 'utf8')}`;
+const score = { caught: 0, bad: 0, clean: 0, good: 0, dropped: 0, failed: 0, up: 0 };
 const jobs = Object.entries(CASES).flatMap(([name, c]) => Array.from({ length: Number(runs) }, () => [name, ...c]));
 const started = Date.now();
 await Promise.all(jobs.map(async ([name, commits, want]) => {
   const user = prompt(commits).slice(system.length + 1);
   score[want ? 'bad' : 'good']++;
   try {
-    const r = believe(await ask({ model, key: process.env.SASSY_LLM_KEY, system, user, url: process.env.SASSY_LLM_URL }), user);
+    const say = (name, told) => ask({ model: name, key: process.env.SASSY_LLM_KEY, system: told, user, url: process.env.SASSY_LLM_URL });
+    const r = await review({ model, first, system, firstSystem, user, say });
+    if (r.why) score.up++;
     const ok = want ? r.kept.some((f) => want.includes(f.kind)) : !r.kept.length;
     if (ok) score[want ? 'caught' : 'clean']++;
     score.dropped += r.dropped.length;
-    if (!ok || r.dropped.length) console.log(`${ok ? '·' : '✗'} ${name}: kept ${JSON.stringify(r.kept.map((f) => [f.kind, f.problem]))} dropped ${JSON.stringify(r.dropped.map((f) => [f.kind, f.evidence]))}`);
+    if (!ok || r.dropped.length) console.log(`${ok ? '·' : '✗'} ${name}${r.why ? ` (${r.why})` : ''}: kept ${JSON.stringify(r.kept.map((f) => [f.kind, f.problem]))} dropped ${JSON.stringify(r.dropped.map((f) => [f.kind, f.evidence]))}`);
   } catch (e) { score.failed++; console.log(`✗ ${name}: ${e.message}`); }
 }));
-console.log(`${model}: caught ${score.caught}/${score.bad} bad changes, passed ${score.clean}/${score.good} good ones, ${score.dropped} findings dropped, ${score.failed} failed, ${Math.round((Date.now() - started) / 1000)} s`);
+console.log(`${first ? `${first}, then ${model}: handed up ${score.up} of ${jobs.length}, ` : `${model}: `}caught ${score.caught}/${score.bad} bad changes, passed ${score.clean}/${score.good} good ones, ${score.dropped} findings dropped, ${score.failed} failed, ${Math.round((Date.now() - started) / 1000)} s`);

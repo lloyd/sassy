@@ -16,6 +16,8 @@ jobs:
     # with:
     #   allow: path/to/prose/ another/
     #   model: gemini-4-carbon # turns on AI review, as does any model with its key below
+    #   first-model: gemini-4-hydrogen # a cheaper one reads first, and hands up what needs judgment
+    #   careful: src/auth/ */migrations/ # always read by the stronger one
     #   google-cloud: projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider> # Gemini with no key, in place of the secret
     #   review-drafts: false # a review once it's ready, and for each push after that
     # secrets:

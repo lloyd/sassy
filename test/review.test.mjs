@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ask, believe, endpoint, material, onGoogleCloud, render } from '../lib/review.mjs';
+import { ask, believe, endpoint, material, needsCare, onGoogleCloud, render, review } from '../lib/review.mjs';
 
 const src = '===== README.md =====\nThe default is 1.\n===== Diff =====\n-let min = 1;\n+let min = 3;\n';
 const finding = (o = {}) => ({ kind: 'readme-drift', problem: 'The default is now 3.', evidence: [{ file: 'README.md', quote: 'The default is 1.' }, { file: 'a.js', quote: 'let min = 3;' }], ...o });
@@ -60,4 +60,51 @@ test('Google Cloud is reached with an identity from GitHub and no stored key', a
   await assert.rejects(onGoogleCloud(provider, 'gemini-x', { env: {} }), /id-token: write/);
   await assert.rejects(onGoogleCloud('abracade', 'gemini-x', { env }), /google-cloud is projects/);
   await assert.rejects(onGoogleCloud(provider, 'gemini-x', { env, fetchFn: server([200, { value: 'who' }], [403, { error: 'not trusted' }]) }), (e) => /sign-in answered 403/.test(e.message) && !/who/.test(e.message));
+});
+
+test('some changes go straight to the stronger model, by the files they touch', () => {
+  const base = { careful: ['server/', 'ios/store.toml', '*/migrations/', 'web/*.sql'], was: '# A\n\n## Purpose\n\nCounts.\n\n## How it works\n\nOne.\n', user: src };
+  const why = (paths, is = base.was, user = src) => needsCare({ ...base, paths, is, user });
+  assert.equal(why(['games/a.lua', 'README.md', 'observer/a.js', 'ios/store.toml.txt'], base.was.replace('One', 'Two')), '');
+  for (const path of ['server/a.rs', 'ios/store.toml', 'x/y/migrations/1.sql', 'web/a/b.sql', '.github/workflows/ci.yml']) assert.equal(why(['a.js', path]), `it changes ${path}`);
+  assert.match(why(['README.md'], base.was.replace('Counts', 'Counts all')), /purpose or rules/);
+  assert.match(why(['a.js'], base.was, material({ readme: 'r', sows: [], messages: 'm', diff: 'd'.repeat(50) }, 10)), /too long/);
+});
+
+test('the first model decides alone only when it is sure that nothing is wrong', async () => {
+  const sure = '{"findings": [], "hand_up": ""}';
+  const asked = [];
+  const read = (first, strong = reply(), why = '') => {
+    asked.length = 0;
+    return review({ model: 'big', first: 'small', why, system: 's', firstSystem: 'f', user: src, say: async (model, system) => {
+      asked.push(`${model} ${system}`);
+      const text = model === 'small' ? first : strong;
+      if (text instanceof Error) throw text;
+      return text;
+    } });
+  };
+  assert.deepEqual(await read(sure), { model: 'small', why: '', kept: [], dropped: [] });
+  assert.deepEqual(asked, ['small f']);
+  const handed = [
+    ['{"findings": [], "hand_up": "It moves money."}', /wasn't sure: It moves money/],
+    ['{"findings": []}', /didn't say/],
+    ['Looks good to me!', /couldn't be read/],
+    [reply(finding()), /found something/],
+    [reply(finding({ evidence: [] })), /found something/],
+    [new Error('the model API answered 429: busy'), /couldn't be asked: .*429/],
+  ];
+  for (const [first, why] of handed) {
+    const r = await read(first, reply(finding()));
+    assert.match(r.why, why);
+    assert.equal(r.model, 'big');
+    assert.equal(r.kept.length, 1);
+    assert.deepEqual(asked, ['small f', 'big s']);
+  }
+  assert.equal((await read(reply(finding()), reply())).kept.length, 0, 'only the stronger model reports');
+  await read(sure, reply(), 'it changes server/a.rs');
+  assert.deepEqual(asked, ['big s'], 'a careful change is read once');
+  await assert.rejects(read(sure, new Error('the model API answered 403: cap'), 'x'), /403/);
+  const alone = await review({ model: 'big', first: '', system: 's', user: src, say: async () => reply() });
+  assert.deepEqual(alone, { model: 'big', why: '', kept: [], dropped: [] });
+  assert.match(render({ kept: [], dropped: [] }, { model: 'big', why: 'it changes <b>@x', commit: 'abc' }), /abc, read by big because it changes &lt;b&gt;@\u200bx, checked/);
 });

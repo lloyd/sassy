@@ -35,3 +35,9 @@ test('a review that ran is passed on as it is, and fails only when asked to', (t
   assert.deepEqual(ask(t, 'console.log("2 things")'), { failed: false, comment: '2 things\n' });
   assert.deepEqual(ask(t, 'console.log("2 things"); process.exitCode = 1;', { BLOCKS: 'true' }), { failed: true, comment: '2 things\n' });
 });
+
+test('a first model and careful paths reach the review as they were written', (t) => {
+  const say = 'console.log(process.argv.slice(2).join("|"))';
+  assert.match(ask(t, say, { FIRST: 'small', CAREFUL: 'server/ */migrations/' }).comment, /\|--first-model\|small\|--careful\|server\/\|--careful\|\*\/migrations\/\n$/);
+  assert.doesNotMatch(ask(t, say).comment, /first-model|careful/);
+});
