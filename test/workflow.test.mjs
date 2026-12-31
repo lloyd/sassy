@@ -41,3 +41,24 @@ test('a first model and careful paths reach the review as they were written', (t
   assert.match(ask(t, say, { FIRST: 'small', CAREFUL: 'server/ */migrations/' }).comment, /\|--first-model\|small\|--careful\|server\/\|--careful\|\*\/migrations\/\n$/);
   assert.doesNotMatch(ask(t, say).comment, /first-model|careful/);
 });
+
+test('with review-once, an unread push fails with a comment that says what to do', (t) => {
+  const sassy = new URL('..', import.meta.url).pathname;
+  const run = `import { spawnSync } from 'node:child_process';
+    const r = spawnSync('node', [${JSON.stringify(join(sassy, 'bin/sassy.mjs'))}, ...process.argv.slice(2)], { encoding: 'utf8', env: { ...process.env, SASSY_LLM_KEY: 'x' } });
+    process.stdout.write(r.stdout); process.stderr.write(r.stderr); process.exitCode = r.status;`;
+  const repo = mkdtempSync(join(tmpdir(), 'sassy-once-'));
+  t.after(() => rmSync(repo, { recursive: true }));
+  const git = (...a) => { const r = spawnSync('git', ['-c', 'user.name=A', '-c', 'user.email=a@b.c', '-c', 'core.hooksPath=/dev/null', ...a], { cwd: repo, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
+  const write = (name, text) => { writeFileSync(join(repo, name), text); git('add', '-A'); git('commit', '-qm', `Change ${name}`); };
+  git('init', '-qb', 'main');
+  write('README.md', '# A\n');
+  git('checkout', '-qb', 'work');
+  write('a.js', 'one();\n');
+  const read = (action, last = '') => ask(t, run, { ONCE: action, BASE: 'main', GIT_DIR: join(repo, '.git'), URL: 'http://127.0.0.1:1', LAST: last });
+  const unread = read('synchronize');
+  assert.ok(unread.failed);
+  assert.match(unread.comment, new RegExp(`${git('rev-parse', '--short=7', 'HEAD')} hasn't been read`));
+  // Marked ready, it goes to the model, and nothing answers there.
+  assert.match(read('ready_for_review').comment, /did not run on/);
+});

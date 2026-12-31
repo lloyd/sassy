@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lintSow } from '../lib/sow-lint.mjs';
-import { ask, material, needsCare, onGoogleCloud, render, review as read } from '../lib/review.mjs';
+import { ask, material, needsCare, onceRead, onGoogleCloud, remember, render, review as read } from '../lib/review.mjs';
 import { deadPaths, isPointer, lintComments, lintMessage, lintReadme } from '../lib/tree-lint.mjs';
 
 const USAGE = `sassy: checks for the Simple Anti-drift Spec SYstem
@@ -26,7 +27,9 @@ const USAGE = `sassy: checks for the Simple Anti-drift Spec SYstem
                                  no key in GitHub Actions; --blocks fails on findings.
                                  --first-model <cheaper one> reads first and hands up to --model
                                  what it isn't sure of; --careful <path>, where * is anything,
-                                 always goes to --model
+                                 always goes to --model. --once <what GitHub says happened> with
+                                 --last <file, the comment there is now> asks no model about files
+                                 already read, or about a push to a pull request that was ready
   sassy prompt --base <ref>      print that review's whole prompt, to pipe to any model
 
 Exit status is non-zero if any check fails.`;
@@ -152,7 +155,10 @@ function reviewInput(base) {
   const was = show(`${from}:README.md`) ?? '';
   const is = show('HEAD:README.md') ?? '';
   const diff = git('diff', '-U12', '--no-renames', '--irreversible-delete', '--no-ext-diff', '--no-textconv', range, '--', '.', ':!wip/', ':!*.lock', ':!*lock.json');
-  return { user: material({ readme: is, sows, messages, diff }), paths, was, is };
+  // Every file the change touches, as it leaves them, and what its commits say. A merge adds nothing to either.
+  const files = git('diff', '--raw', '--abbrev=40', '--no-renames', range).replace(/^:\d+ (\d+) \w+ (\w+) \w+/gm, '$1 $2');
+  const print = createHash('sha256').update(`${files}\n\n${messages}`).digest('hex');
+  return { user: material({ readme: is, sows, messages, diff }), paths, was, is, print };
 }
 
 const instructions = () => readFileSync(join(root, 'prompts/review.md'), 'utf8');
@@ -163,6 +169,16 @@ async function review(args) {
   const model = one('--model');
   if (!model) throw new Error('review needs --model');
   const input = reviewInput(one('--base'));
+  const commit = git('rev-parse', '--short=7', 'HEAD').slice(0, 7);
+  const action = one('--once');
+  if (action) {
+    const last = one('--last');
+    const said = onceRead({ comment: last && existsSync(last) ? readFileSync(last, 'utf8') : '', print: input.print, commit, action });
+    if (said) {
+      console.log(said.text);
+      return said.ok;
+    }
+  }
   const cloud = one('--google-cloud');
   const say = async (name, system) => {
     const to = cloud ? await onGoogleCloud(cloud, name) : { model: name, key: process.env.SASSY_LLM_KEY, url: one('--url'), api: one('--api') };
@@ -172,8 +188,10 @@ async function review(args) {
   const why = first ? needsCare({ ...input, careful: opt(args, '--careful', []) }) : '';
   const result = await read({ model, first, why, system: instructions(), firstSystem: firstInstructions(), user: input.user, say });
   const blocks = args.includes('--blocks');
-  console.log(render(result, { ...result, blocks, commit: git('rev-parse', '--short', 'HEAD') }));
-  return !blocks || result.kept.length === 0;
+  const ok = !blocks || result.kept.length === 0;
+  const comment = render(result, { ...result, blocks, commit });
+  console.log(action ? remember(comment, input.print, ok) : comment);
+  return ok;
 }
 
 const MARK = '# Installed by sassy hook';

@@ -35,6 +35,10 @@ on:
         description: Review draft pull requests too. With false, the caller must also run on pull_request type ready_for_review, or a draft that becomes ready is never reviewed
         type: boolean
         default: true
+      review-once:
+        description: Read a change when its pull request is marked ready, not at every push. A push after that fails the review until the pull request goes through draft to ready again, unless it leaves the change's own files as they were read. Drafts are never read, and the caller must also run on pull_request type ready_for_review
+        type: boolean
+        default: false
       review-blocks:
         description: Fail when the AI review finds something. It always fails when the review can't run
         type: boolean
@@ -105,7 +109,7 @@ jobs:
   # because a caller that grants fewer would fail even with this job skipped.
   # GitHub never gives a fork's pull request a key or an identity.
   review:
-    if: inputs.model != '' && github.event_name == 'pull_request' && (inputs.review-drafts || !github.event.pull_request.draft)
+    if: inputs.model != '' && github.event_name == 'pull_request' && ((inputs.review-drafts && !inputs.review-once) || !github.event.pull_request.draft)
     # A newer commit makes the review of an older one worthless.
     concurrency:
       group: sassy-review-${{ github.event.pull_request.number }}
@@ -149,6 +153,13 @@ jobs:
           GIT_CONFIG_KEY_0: credential.helper
           GIT_CONFIG_VALUE_0: '!f() { echo username=x-access-token; echo "password=$TOKEN"; }; f'
         run: node ../sassy/bin/sassy.mjs prompt --base "$BASE" > /dev/null
+      - if: steps.key.outputs.ready && inputs.review-once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[] | select(.user.type == "Bot" and (.body | startswith("<!-- sassy-review -->"))) | .body | @base64' | head -1 | base64 -d > "$RUNNER_TEMP/last.md"
       - id: ask
         if: steps.key.outputs.ready
         working-directory: project
@@ -158,6 +169,7 @@ jobs:
           MODEL: ${{ inputs.model }}
           FIRST: ${{ inputs.first-model }}
           CAREFUL: ${{ inputs.careful }}
+          ONCE: ${{ inputs.review-once && github.event.action || '' }}
           URL: ${{ inputs.url }}
           API: ${{ inputs.api }}
           CLOUD: ${{ inputs.google-cloud }}
@@ -167,6 +179,7 @@ jobs:
           args=(--base "$BASE" --model "$MODEL" --url "$URL" --api "$API" --google-cloud "$CLOUD")
           if [ -n "$FIRST" ]; then args+=(--first-model "$FIRST"); fi
           for path in $CAREFUL; do args+=(--careful "$path"); done
+          if [ -n "$ONCE" ]; then args+=(--once "$ONCE" --last "$RUNNER_TEMP/last.md"); fi
           if [ "$BLOCKS" = true ]; then args+=(--blocks); fi
           status=0
           node ../sassy/bin/sassy.mjs review "${args[@]}" > "$RUNNER_TEMP/review.md" 2> "$RUNNER_TEMP/said" || status=$?

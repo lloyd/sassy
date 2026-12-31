@@ -1,19 +1,18 @@
-# Cheaper reviews: a small model first, a stronger one when judgment is needed
+# Cheaper reviews: finished changes only, a small model first
 
 ## TL;DR
 
 **Goal:** A pull request is reviewed for less, and what needs judgment still gets the stronger model.
 
-**Context:** Sassy keeps a README true with checks and an AI review. Most changes are fine, yet each review pays for the strongest model.
+**Context:** Sassy keeps a README true with checks and an AI review. Most changes are fine, yet every push pays for the strongest model.
 
 **In:**
-- `first-model`: a cheaper model reads every change first and hands up what it isn't sure of
-- `careful`: paths whose changes go straight to `model`
+- `review-once`: a change is read when it's marked ready, and never lands unread
+- `first-model`: a cheaper model reads first and hands up what it isn't sure of; `careful` paths go straight to `model`
 - A score for the pair on changes with known answers
 
 **Out:**
 - Which model or paths any project uses
-- Fewer reviews, or shorter ones
 - The core block
 
 ## Decisions
@@ -24,13 +23,15 @@
 - Some changes are never left to the first model, whatever it says: the README's Purpose, core block and Local rules, workflows, material too long to show whole, and the paths a project lists.
 - Paths decide, not words. A change can talk a model into anything, but it can't hide which files it touches.
 - The comment names the model that read the change, and why it was handed up.
-- With no `first-model`, nothing changes.
+- Lloyd Hilaiel, 2026-12-31: "Finished version only". Marking a pull request ready says it is finished, which GitHub already has a button for.
+- A push after that isn't read and isn't passed: the check fails and says how to have it read. A merge that leaves the change's own files as they were read passes, since there is nothing new to read.
+- With neither input, nothing changes.
 
 ## Done when
 
 - The pair catches every planted fault that the stronger model alone catches in `test/review-eval.mjs`
 - Lloyd has seen what the pair catches, how often it hands up and what it costs, before a project switches
-- Tests cover each reason for handing up
+- Tests cover each reason for handing up, and each way a push could land unread
 
 ## Plan
 
