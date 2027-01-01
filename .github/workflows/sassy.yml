@@ -1,209 +1,51 @@
-# Called by other projects: see templates/ci.yml.
+# A trial, never merged: scores the cheaper pair on changes with known answers.
 name: sassy
 on:
   workflow_call:
     inputs:
-      allow:
-        description: Paths that may hold prose besides the README and wip/, separated by spaces
-        type: string
-        default: ''
-      model:
-        description: A model to review pull requests with. Empty means no AI review
-        type: string
-        default: ''
-      first-model:
-        description: A cheaper model that reads every change first and hands up to the other what it isn't sure of
-        type: string
-        default: ''
-      careful:
-        description: Paths whose changes always go to the stronger model, separated by spaces. A * stands for anything
-        type: string
-        default: ''
-      url:
-        description: Base URL of a gateway or other API that serves the model
-        type: string
-        default: ''
-      api:
-        description: The API's format, anthropic or openai. Known from the model's name, or openai with a url
-        type: string
-        default: ''
       google-cloud:
-        description: Reach a Gemini model through this Google Cloud workload identity provider, by its full name, with no key. The caller must grant id-token write
         type: string
         default: ''
-      review-drafts:
-        description: Review draft pull requests too. With false, the caller must also run on pull_request type ready_for_review, or a draft that becomes ready is never reviewed
-        type: boolean
-        default: true
-      review-once:
-        description: Read a change when its pull request is marked ready, not at every push. A push after that fails the review until the pull request goes through draft to ready again, unless it leaves the change's own files as they were read. Drafts are never read, and the caller must also run on pull_request type ready_for_review
-        type: boolean
-        default: false
-      review-blocks:
-        description: Fail when the AI review finds something. It always fails when the review can't run
-        type: boolean
-        default: false
-    secrets:
-      llm-key:
-        description: The key for the model's API
-        required: false
+      real:
+        description: A script in the calling project that scores the pair on its own changes
+        type: string
+        default: ''
 
 jobs:
-  check:
+  score:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    concurrency:
+      group: sassy-score-${{ github.event.pull_request.number }}
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v7
-        with:
-          path: project
-          fetch-depth: 0
-          # The branch itself: GitHub's merge commit would add a title nobody wrote.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          persist-credentials: false
-          # Files with no words in them are never read, and can be most of a project.
-          # This also leaves out the contents of older versions.
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /*
-            !*.png
-            !*.jpg
-            !*.jpeg
-            !*.gif
-            !*.webp
-            !*.heic
-            !*.pdf
-            !*.mp3
-            !*.wav
-            !*.ogg
-            !*.m4a
-            !*.mp4
-            !*.mov
-            !*.webm
-            !*.ttf
-            !*.otf
-            !*.woff
-            !*.woff2
-            !*.zip
-            !*.gz
-            !*.wasm
       - uses: actions/checkout@v7
         with:
           path: sassy
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
           persist-credentials: false
-      - working-directory: project
+      # One word first, so that a closed budget ends it here.
+      - working-directory: sassy
         env:
-          ALLOW: ${{ inputs.allow }}
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          set -f
-          args=()
-          for path in $ALLOW; do args+=(--allow "$path"); done
-          # A new branch or a force push has no usable base, so only the tree is checked.
-          if git merge-base "$BASE" HEAD >/dev/null 2>&1; then args+=(--base "$BASE"); fi
-          node ../sassy/bin/sassy.mjs check "${args[@]}"
-
-  # Off unless the caller names a model. It asks for no permissions of its own,
-  # because a caller that grants fewer would fail even with this job skipped.
-  # GitHub never gives a fork's pull request a key or an identity.
-  review:
-    if: inputs.model != '' && github.event_name == 'pull_request' && ((inputs.review-drafts && !inputs.review-once) || !github.event.pull_request.draft)
-    # A newer commit makes the review of an older one worthless.
-    concurrency:
-      group: sassy-review-${{ github.event.pull_request.number }}
-      cancel-in-progress: true
-    runs-on: ubuntu-latest
-    env:
-      SASSY_LLM_KEY: ${{ secrets.llm-key }}
-    steps:
-      - id: key
-        env:
-          URL: ${{ inputs.url }}
-          CLOUD: ${{ github.event.pull_request.head.repo.full_name == github.repository && inputs.google-cloud || '' }}
-        run: |
-          if [ -n "$SASSY_LLM_KEY$URL$CLOUD" ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"
-          else echo "::notice::No AI review: this run has no way to reach a model. Pull requests from forks never do."; fi
-      - if: steps.key.outputs.ready
-        uses: actions/checkout@v7
+          CLOUD: ${{ inputs.google-cloud }}
+        run: node trial/run.mjs probe
+      - uses: actions/checkout@v7
         with:
           path: project
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-          # The review reads git and never the disk, so it needs only the history.
-          sparse-checkout-cone-mode: false
-          sparse-checkout: /README.md
-      - if: steps.key.outputs.ready
-        uses: actions/checkout@v7
-        with:
-          path: sassy
-          repository: ${{ job.workflow_repository }}
-          ref: ${{ job.workflow_sha }}
-          persist-credentials: false
-      # Building the prompt once fetches the versions of files it needs. Only this
-      # step holds the token, so the one that talks to the model never does.
-      - if: steps.key.outputs.ready
-        working-directory: project
+      - working-directory: project
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
           TOKEN: ${{ github.token }}
+          REAL: ${{ inputs.real }}
           GIT_CONFIG_COUNT: 1
           GIT_CONFIG_KEY_0: credential.helper
           GIT_CONFIG_VALUE_0: '!f() { echo username=x-access-token; echo "password=$TOKEN"; }; f'
-        run: node ../sassy/bin/sassy.mjs prompt --base "$BASE" > /dev/null
-      - if: steps.key.outputs.ready && inputs.review-once
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[] | select(.user.type == "Bot" and (.body | startswith("<!-- sassy-review -->"))) | .body | @base64' | head -1 | base64 -d > "$RUNNER_TEMP/last.md"
-      - id: ask
-        if: steps.key.outputs.ready
-        working-directory: project
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-          MODEL: ${{ inputs.model }}
-          FIRST: ${{ inputs.first-model }}
-          CAREFUL: ${{ inputs.careful }}
-          ONCE: ${{ inputs.review-once && github.event.action || '' }}
-          URL: ${{ inputs.url }}
-          API: ${{ inputs.api }}
+        run: grep -oE "\b[0-9a-f]{40}\b" "$REAL" | sort -u | xargs git fetch -q origin
+      - env:
           CLOUD: ${{ inputs.google-cloud }}
-          BLOCKS: ${{ inputs.review-blocks }}
-        run: |
-          set -f
-          args=(--base "$BASE" --model "$MODEL" --url "$URL" --api "$API" --google-cloud "$CLOUD")
-          if [ -n "$FIRST" ]; then args+=(--first-model "$FIRST"); fi
-          for path in $CAREFUL; do args+=(--careful "$path"); done
-          if [ -n "$ONCE" ]; then args+=(--once "$ONCE" --last "$RUNNER_TEMP/last.md"); fi
-          if [ "$BLOCKS" = true ]; then args+=(--blocks); fi
-          status=0
-          node ../sassy/bin/sassy.mjs review "${args[@]}" > "$RUNNER_TEMP/review.md" 2> "$RUNNER_TEMP/said" || status=$?
-          cat "$RUNNER_TEMP/said"
-          # It replaces an older comment, which would pass for a review of this commit.
-          if [ ! -s "$RUNNER_TEMP/review.md" ]; then
-            echo "::error::The AI review did not run: see this step's log."
-            printf '%s\n' '<!-- sassy-review -->' "**Sassy review:** did not run on ${HEAD:0:7}, so no model has read this change. Run it again once this is fixed: $(tail -n 1 "$RUNNER_TEMP/said" | tr -d '<>@`[]' | cut -c 1-300)" > "$RUNNER_TEMP/review.md"
-            status=1
-          fi
-          cat "$RUNNER_TEMP/review.md" >> "$GITHUB_STEP_SUMMARY"
-          echo "status=$status" >> "$GITHUB_OUTPUT"
-      - if: steps.ask.outcome == 'success'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          STATUS: ${{ steps.ask.outputs.status }}
-        run: |
-          file="$RUNNER_TEMP/review.md"
-          if [ -s "$file" ]; then
-            old=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[] | select(.user.type == "Bot" and (.body | startswith("<!-- sassy-review -->"))) | .id' | head -1) || true
-            if [ -n "$old" ]; then gh api -X PATCH "repos/$REPO/issues/comments/$old" -F body=@"$file" --silent || posted=no
-            else gh api "repos/$REPO/issues/$PR/comments" -F body=@"$file" --silent || posted=no; fi
-            if [ "${posted:-}" = no ]; then echo "::warning::Could not comment: the caller must grant pull-requests: write. The review is in the job summary."; fi
-          fi
-          exit "$STATUS"
+          REAL: ${{ github.workspace }}/project/${{ inputs.real }}
+        working-directory: sassy
+        run: node trial/run.mjs all "$REAL" ../project
