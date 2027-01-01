@@ -10,10 +10,10 @@ if (what === 'probe') {
     console.log(`${name} answers`);
   }
 } else {
-  const to = await onGoogleCloud(cloud, 'gemini-4-carbon');
-  const env = { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: process.env.RUNNER_TEMP || '/tmp', CAREFUL: process.env.CAREFUL || '', SASSY_LLM_KEY: to.key, SASSY_LLM_URL: to.url };
-  const go = (...args) => spawnSync('node', args, { env, stdio: 'inherit' }).status;
-  const a = go('test/review-eval.mjs', 'google/gemini-4-carbon', '1', 'google/gemini-4-hydrogen');
-  const b = go(real, '.', project, '75747410698');
-  process.exitCode = a || b;
+  // Google's key lasts minutes, so each part gets its own.
+  for (const only of ['4-6', '6-8']) {
+    const to = await onGoogleCloud(cloud, 'gemini-4-carbon');
+    const env = { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: process.env.RUNNER_TEMP || '/tmp', ONLY: only, SASSY_LLM_KEY: to.key, SASSY_LLM_URL: to.url };
+    process.exitCode ||= spawnSync('node', [real, '.', project, '75747410698'], { env, stdio: 'inherit' }).status;
+  }
 }
